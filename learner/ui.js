@@ -92,7 +92,13 @@ export const ring = ({ pct, size = 120, stroke = 10, center = '', sub = '', colo
     <div class="ring__t">${center}${sub ? `<small>${sub}</small>` : ''}</div></div>`;
 };
 /* run after a screen is in the DOM: fills rings and bars, counts up numbers */
-export function animate(root) {
+export function animate(root, instant = false) {
+  if (instant) {
+    $$('.ring__v', root).forEach((c) => { c.style.strokeDashoffset = +c.dataset.c * (1 - +c.dataset.pct / 100); });
+    $$('[data-w]', root).forEach((b) => { b.style.width = b.dataset.w + '%'; });
+    $$('[data-count]', root).forEach((n) => { const v = +n.dataset.count; n.textContent = n.dataset.fmt === 'inr' ? 'Rs ' + v.toLocaleString('en-IN') : String(v); });
+    return;
+  }
   $$('.ring__v', root).forEach((c) => { const off = +c.dataset.c * (1 - +c.dataset.pct / 100); if (reduce) c.style.strokeDashoffset = off; else requestAnimationFrame(() => { c.style.transition = 'stroke-dashoffset .45s ease-out'; c.style.strokeDashoffset = off; }); });
   $$('[data-w]', root).forEach((b, i) => { b.style.width = '0'; setTimeout(() => { b.style.transition = reduce ? 'none' : 'width .4s ease-out'; b.style.width = b.dataset.w + '%'; }, reduce ? 0 : 60 * i + 40); });
   $$('[data-count]', root).forEach((n) => countUp(n, +n.dataset.count, { fmt: n.dataset.fmt === 'inr' ? (v) => 'Rs ' + v.toLocaleString('en-IN') : undefined }));

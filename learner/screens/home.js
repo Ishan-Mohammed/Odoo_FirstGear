@@ -26,7 +26,7 @@ export default {
           <p class="eyebrow" id="nl">Next lesson</p>
           ${next ? `<div class="next">
             <div class="next__when"><b>${R.relDay(next.date)}</b><span>${R.fmtRange(next.start, next.dur)}</span></div>
-            <ul class="facts"><li>${ic.profile}<span>${esc(ins.name)}</span></li><li>${ic.car}<span>${esc(R.carLabel(next.car))}</span></li><li>${ic.pin}<span>Pick-up: ${esc(next.pickup)}</span></li></ul>
+            <ul class="facts"><li>${ic.profile}<span>${esc(ins.name)}</span></li><li>${ic.car}<span>${next.carPending ? 'Car to be assigned by the office' : esc(R.carLabel(next.car))}</span></li><li>${ic.pin}<span>Pick-up: ${esc(next.pickup)}</span></li></ul>
             ${info.late ? `<p class="hint hint--warn">${ic.clock} Free cancellation closed at ${info.closedAt}</p>` : ''}
             <div class="row"><button class="btn btn--ghost" data-act="move">Reschedule</button><button class="btn btn--ghost btn--redline" data-act="cancel">Cancel</button></div>
           </div>` : stateBox('empty', 'No lessons booked', 'Pick a time and your next lesson will show up here.') + '<a class="btn btn--primary" href="#/book">Book a lesson</a>'}

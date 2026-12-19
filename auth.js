@@ -110,6 +110,8 @@ function setRole(r) {
   const learner = r === 'learner';
   $('signupBlock').hidden = !learner;       // instructors cannot self-register
   $('instrNote').hidden = learner;
+  $('qfill').hidden = learner;
+  $('li-id').placeholder = learner ? '98765 43210 or you@email.com' : 'ramesh@firstgear.demo or just ramesh';
 }
 seg.addEventListener('click', (e) => { const b = e.target.closest('.seg__btn'); if (b) setRole(b.dataset.role); });
 
@@ -184,21 +186,40 @@ function done(title, text, after) {
 }
 
 /* ---------- after login or signup: remember who is in, then open the learner area ---------- */
-function enterApp(sess, title, text) {
+function enterApp(sess, title, text, page = 'learner.html') {
   try { localStorage.setItem('fg_session', JSON.stringify(sess)); sessionStorage.setItem('fg_arrive', '1'); } catch (e) { /* private mode: the learner page will send them back here */ }
-  done(title, text, () => { location.href = 'learner.html'; });
+  done(title, text, () => { location.href = page; });
 }
+
+/* ---------- instructor quick-fill chips: fill the ID and the password ---------- */
+$('qfill').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-q]'); if (!b) return;
+  loginForm.elements.id.value = b.dataset.q; loginForm.elements.pw.value = DEMO_PW;
+  setErr(loginForm, 'id', ''); setErr(loginForm, 'pw', ''); loginForm.elements.pw.focus();
+});
 
 /* ---------- login ---------- */
 const loginForm = $('loginForm');
+const INSTRUCTORS = [   // demo only. The real backend checks the school's records.
+  { id: 'ramesh', email: 'ramesh@firstgear.demo', name: 'Ramesh Jadhav' }, { id: 'sunita', email: 'sunita@firstgear.demo', name: 'Sunita Pawar' },
+  { id: 'anil', email: 'anil@firstgear.demo', name: 'Anil Gaikwad' }, { id: 'meera', email: 'meera@firstgear.demo', name: 'Meera Kulkarni' },
+];
+const DEMO_PW = '12345';
+const findInstructor = (v) => { const k = v.trim().toLowerCase(); return INSTRUCTORS.find((i) => i.id === k || i.email === k); };
 const loginRules = {
-  id: (f) => V.idOrPhone(f.elements.id.value),
+  id: (f) => (role === 'instructor' ? (f.elements.id.value.trim() ? '' : 'Enter your instructor ID.') : V.idOrPhone(f.elements.id.value)),
   pw: (f) => (f.elements.pw.value ? '' : 'Enter your password.'),
 };
 liveValidate(loginForm, loginRules);
 loginForm.addEventListener('submit', (e) => {
   e.preventDefault();
   const bad = runRules(loginForm, loginRules); if (bad) return focusField(loginForm, bad);
+  if (role === 'instructor') {
+    const who = findInstructor(loginForm.elements.id.value);
+    if (!who) { setErr(loginForm, 'id', 'No instructor account found. Instructor accounts are created by the school office.'); return focusField(loginForm, 'id'); }
+    if (loginForm.elements.pw.value !== DEMO_PW) { setErr(loginForm, 'pw', 'Wrong password. Try again.'); card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); return focusField(loginForm, 'pw'); }
+    return enterApp({ role: 'instructor', id: who.id, name: who.name }, 'Logged in', `Welcome back, ${who.name.split(' ')[0]}!`, 'instructor.html');
+  }
   // TODO: call the real login API with { role, id, pw, remember }
   enterApp({ role, name: 'Aarav Deshmukh', signup: false }, 'Logged in', `Welcome back! Signed in as ${role}.`);
 });

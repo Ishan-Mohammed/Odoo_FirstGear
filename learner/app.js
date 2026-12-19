@@ -19,6 +19,7 @@ const sess = session.get();
 
 /* ---------- guard: only a logged-in learner gets in ---------- */
 if (!sess) { location.replace('index.html#login'); }
+else if (sess.role === 'instructor') location.replace('instructor.html');
 else if (sess.role !== 'learner') comingSoon();
 else boot();
 
@@ -78,7 +79,7 @@ function boot() {
     $$('.rise', page).forEach((c, i) => c.style.setProperty('--i', i));
     view.replaceChildren(page);
     if (!opts.keep && !reduce) page.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 250, easing: 'ease-out' });
-    if (!opts.noAnim) animate(page);
+    animate(page, !!opts.noAnim);
     tilt(page);
     const refresh = (o = {}) => show({ keep: true, ...o });
     const ret = out.mount && out.mount(page, { refresh, go: (r) => { location.hash = '#/' + r; } });
