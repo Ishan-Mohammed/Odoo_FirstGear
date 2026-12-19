@@ -34,16 +34,9 @@
       <span class="logo__mark" aria-hidden="true">1</span>
       <span class="logo__name">First<b>Gear</b></span>
     </a>
-    <nav class="nav__links" aria-label="Primary">
-      <a href="#courses">Courses</a>
-      <a href="#instructors">Instructors</a>
-      <a href="#pricing">Pricing</a>
-      <a href="#results">Pass rates</a>
-      <a href="#faq">FAQ</a>
-    </nav>
     <div class="nav__cta">
-      <a class="link-quiet" href="#login">Log in</a>
-      <a class="btn btn--sm" href="#book">Book a lesson</a>
+      <a class="nav-feat" href="#courses" id="featBtn">Courses</a>
+      <button class="nav-login" id="loginBtn" type="button" aria-haspopup="dialog">Login</button>
     </div>
   </header>
 
@@ -63,11 +56,6 @@
         Patient, certified instructors. Dual-control cars. Lessons that fit your week.
         FirstGear takes you from your very first turn of the key to a confident pass.
       </p>
-
-      <div class="cta reveal" style="--d:28">
-        <a class="btn" href="#book">Book your first lesson <span class="arrow" aria-hidden="true">→</span></a>
-        <a class="btn btn--ghost" href="#how"><span class="play" aria-hidden="true">▶</span> See how it works</a>
-      </div>
 
       <ul class="chips reveal" style="--d:30" aria-label="Courses">
         <li>Absolute beginner</li>
@@ -91,15 +79,304 @@
 
     <!-- Stats -->
     <section class="stats reveal" style="--d:6" aria-label="FirstGear in numbers">
-      <div><strong data-count="98" data-suffix="%">98%</strong><span>First-time pass rate</span></div>
-      <div><strong data-count="12000" data-suffix="+">12,000+</strong><span>Learners licensed</span></div>
-      <div><strong data-count="150" data-suffix="+">150+</strong><span>Certified instructors</span></div>
-      <div><strong>4.9<small>/5</small></strong><span>Average learner rating</span></div>
+      <div><strong data-count="120" data-suffix="+">120+</strong><span>New learners a month</span></div>
+      <div><strong data-count="12">12</strong><span>Dual-control cars</span></div>
+      <div><strong data-count="6">6</strong><span>Scooters</span></div>
+      <div><strong data-count="10">10</strong><span>Instructors</span></div>
     </section>
   </main>
+
+
+  <!-- Courses and pricing -->
+  <section class="courses" id="courses" aria-labelledby="courseTitle">
+    <h2 id="courseTitle">Courses and pricing</h2>
+    <p class="sec__sub">Four courses. Pick the one that fits where you are today.</p>
+    <div class="courses__grid">
+      <article class="course">
+        <h3>Two-Wheeler</h3>
+        <p class="course__price">₹3,500</p>
+        <ul>
+          <li>10 riding lessons of 30 minutes on a scooter</li>
+          <li>A road signs class</li>
+        </ul>
+        <button class="course__cta" type="button" data-veh="Scooter" data-course="Two-Wheeler (₹3,500)">Start this course</button>
+      </article>
+      <article class="course course--hot">
+        <span class="course__tag">Most popular</span>
+        <h3>Car Learner</h3>
+        <p class="course__price">₹7,500</p>
+        <ul>
+          <li>20 driving lessons of 45 minutes in a dual-control car</li>
+          <li>Pick-up from home</li>
+          <li>Theory classes and 4 simulator sessions</li>
+        </ul>
+        <button class="course__cta" type="button" data-veh="Car" data-course="Car Learner (₹7,500)">Start this course</button>
+      </article>
+      <article class="course">
+        <h3>Car + Licence</h3>
+        <p class="course__price">₹10,500</p>
+        <ul>
+          <li>Everything in Car Learner</li>
+          <li>Help with licence forms</li>
+          <li>RTO test booking and the school car on test day</li>
+        </ul>
+        <button class="course__cta" type="button" data-veh="Car" data-course="Car + Licence (₹10,500)">Start this course</button>
+      </article>
+      <article class="course">
+        <h3>Refresher</h3>
+        <p class="course__price">₹700 <small>/ lesson</small></p>
+        <ul>
+          <li>One-hour lesson for licence holders who want their confidence back</li>
+        </ul>
+        <button class="course__cta" type="button" data-veh="Car" data-course="Refresher (₹700 per lesson)">Start this course</button>
+      </article>
+    </div>
+  </section>
+
+  <!-- Contact -->
+  <section class="contact" id="contact" aria-labelledby="contactTitle">
+    <div class="contact__wrap">
+      <div>
+        <h2 id="contactTitle">Contact</h2>
+        <p class="sec__sub">Questions about a course or a lesson? Send us a message and the school office will get back to you.</p>
+        <p class="contact__loc">FirstGear Driving School · Pune</p>
+      </div>
+      <form class="contact__form" id="contactForm" novalidate>
+        <div class="field" data-f="name">
+          <label for="ct-name">Your name</label>
+          <input id="ct-name" name="name" type="text" autocomplete="name" aria-describedby="ct-name-err" />
+          <small class="field__err" id="ct-name-err"></small>
+        </div>
+        <div class="field" data-f="id">
+          <label for="ct-id">Phone number or email</label>
+          <input id="ct-id" name="id" type="text" autocomplete="off" inputmode="email" aria-describedby="ct-id-err" />
+          <small class="field__err" id="ct-id-err"></small>
+        </div>
+        <div class="field" data-f="msg">
+          <label for="ct-msg">Message</label>
+          <textarea id="ct-msg" name="msg" rows="4" aria-describedby="ct-msg-err"></textarea>
+          <small class="field__err" id="ct-msg-err"></small>
+        </div>
+        <button class="auth__btn auth__btn--solid" type="submit">Send message</button>
+        <p class="contact__ok" id="contactOk" role="status" hidden>Thanks! We got your message and will reply soon.</p>
+      </form>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <a class="foot__logo" href="#top">FirstGear</a>
+    <nav aria-label="Footer"><a href="#top">Home</a><a href="#courses">Courses</a><a href="#contact">Contact</a></nav>
+  </footer>
+
+  <!-- Login / signup card -->
+  <div class="auth" id="auth" hidden>
+    <div class="auth__backdrop" data-close></div>
+    <div class="auth__card" id="authCard" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+      <button class="auth__x" type="button" data-close aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+
+      <!-- LOGIN face -->
+      <section class="auth__face" id="faceLogin">
+        <h2 id="authTitle">Welcome back</h2>
+        <p class="auth__sub">Login to book lessons and track your progress.</p>
+        <div class="seg" role="tablist" aria-label="Login as">
+          <span class="seg__pill" aria-hidden="true"></span>
+          <button class="seg__btn is-on" type="button" role="tab" aria-selected="true" data-role="learner">Learner</button>
+          <button class="seg__btn" type="button" role="tab" aria-selected="false" data-role="instructor">Instructor</button>
+        </div>
+        <form id="loginForm" novalidate>
+          <div class="field" data-f="id">
+            <label for="li-id">Phone number or email</label>
+            <input id="li-id" name="id" type="text" autocomplete="username" inputmode="email" placeholder="98765 43210 or you@email.com" aria-describedby="li-id-err" />
+            <small class="field__err" id="li-id-err"></small>
+          </div>
+          <div class="field" data-f="pw">
+            <label for="li-pw">Password</label>
+            <div class="pw">
+              <input id="li-pw" name="pw" type="password" autocomplete="current-password" placeholder="Your password" aria-describedby="li-pw-err" />
+              <button class="pw__eye" type="button" data-eye="li-pw" aria-label="Show password" aria-pressed="false"></button>
+            </div>
+            <small class="field__err" id="li-pw-err"></small>
+          </div>
+          <div class="row">
+            <label class="check"><input type="checkbox" name="remember" /><span>Remember me</span></label>
+            <button type="button" class="auth__link" id="toForgot">Forgot password?</button>
+          </div>
+          <button class="auth__btn auth__btn--solid" type="submit">Login</button>
+        </form>
+        <div id="signupBlock">
+          <div class="auth__or"><span>or</span></div>
+          <button class="auth__btn auth__btn--outline" id="toSignup" type="button">Create an account</button>
+          <p class="auth__note">New to FirstGear? Start with a free trial lesson.</p>
+        </div>
+        <p class="auth__note" id="instrNote" hidden>Instructor accounts are created by the school office.</p>
+      </section>
+
+      <!-- FORGOT face -->
+      <section class="auth__face" id="faceForgot" hidden>
+        <h2>Reset password</h2>
+        <p class="auth__sub">Enter your phone or email. We will send you a reset link.</p>
+        <form id="forgotForm" novalidate>
+          <div class="field" data-f="id">
+            <label for="fp-id">Phone number or email</label>
+            <input id="fp-id" name="id" type="text" autocomplete="username" inputmode="email" aria-describedby="fp-id-err" />
+            <small class="field__err" id="fp-id-err"></small>
+          </div>
+          <button class="auth__btn auth__btn--solid" type="submit">Send reset link</button>
+        </form>
+        <p class="auth__switch"><button type="button" class="auth__link" data-to="login">&larr; Back to login</button></p>
+      </section>
+
+      <!-- SIGNUP face (separate, full section) -->
+      <section class="auth__face" id="faceSignup" hidden>
+        <h2>Create your account</h2>
+        <p class="auth__sub">Learner account. Fields marked * are required.</p>
+        <form id="signupForm" novalidate>
+
+          <h3 class="sect">1 · About you</h3>
+          <div class="grid2">
+            <div class="field span2" data-f="name">
+              <label for="su-name">Full name *</label>
+              <input id="su-name" name="name" type="text" autocomplete="name" placeholder="As on your ID" aria-describedby="su-name-err" />
+              <small class="field__err" id="su-name-err"></small>
+            </div>
+            <div class="field" data-f="dob">
+              <label for="su-dob">Date of birth *</label>
+              <input id="su-dob" name="dob" type="date" autocomplete="bday" aria-describedby="su-dob-err" />
+              <small class="field__err" id="su-dob-err"></small>
+            </div>
+            <div class="field" data-f="gender">
+              <label for="su-gender">Gender</label>
+              <select id="su-gender" name="gender">
+                <option value="">Prefer not to say</option><option>Female</option><option>Male</option><option>Other</option>
+              </select>
+            </div>
+            <div class="field" data-f="phone">
+              <label for="su-phone">Mobile number *</label>
+              <input id="su-phone" name="phone" type="tel" autocomplete="tel-national" inputmode="numeric" placeholder="10-digit number" aria-describedby="su-phone-err" />
+              <small class="field__err" id="su-phone-err"></small>
+            </div>
+            <div class="field" data-f="email">
+              <label for="su-email">Email *</label>
+              <input id="su-email" name="email" type="email" autocomplete="email" placeholder="you@email.com" aria-describedby="su-email-err" />
+              <small class="field__err" id="su-email-err"></small>
+            </div>
+          </div>
+
+          <div id="guardianBox" hidden>
+            <h3 class="sect">Parent / guardian (under 18)</h3>
+            <div class="grid2">
+              <div class="field" data-f="gname">
+                <label for="su-gname">Guardian name *</label>
+                <input id="su-gname" name="gname" type="text" autocomplete="off" aria-describedby="su-gname-err" />
+                <small class="field__err" id="su-gname-err"></small>
+              </div>
+              <div class="field" data-f="gphone">
+                <label for="su-gphone">Guardian mobile *</label>
+                <input id="su-gphone" name="gphone" type="tel" inputmode="numeric" autocomplete="off" aria-describedby="su-gphone-err" />
+                <small class="field__err" id="su-gphone-err"></small>
+              </div>
+            </div>
+          </div>
+
+          <h3 class="sect">2 · Address (Pune)</h3>
+          <div class="grid2">
+            <div class="field span2" data-f="addr">
+              <label for="su-addr">Address *</label>
+              <input id="su-addr" name="addr" type="text" autocomplete="street-address" placeholder="House no, street, area" aria-describedby="su-addr-err" />
+              <small class="field__err" id="su-addr-err"></small>
+            </div>
+            <div class="field" data-f="city">
+              <label for="su-city">City *</label>
+              <input id="su-city" name="city" type="text" autocomplete="address-level2" value="Pune" aria-describedby="su-city-err" />
+              <small class="field__err" id="su-city-err"></small>
+            </div>
+            <div class="field" data-f="pin">
+              <label for="su-pin">PIN code *</label>
+              <input id="su-pin" name="pin" type="text" inputmode="numeric" maxlength="6" autocomplete="postal-code" aria-describedby="su-pin-err" />
+              <small class="field__err" id="su-pin-err"></small>
+            </div>
+          </div>
+
+          <h3 class="sect">3 · What you want to learn</h3>
+          <fieldset class="opts"><legend>Scooter or Car? *</legend>
+            <label><input type="radio" name="veh" value="Scooter" checked /><span>Scooter</span></label>
+            <label><input type="radio" name="veh" value="Car" /><span>Car</span></label>
+          </fieldset>
+          <div class="grid2">
+            <div class="field span2" data-f="course">
+              <label for="su-course">Course *</label>
+              <select id="su-course" name="course" aria-describedby="su-course-err"></select>
+              <small class="field__err" id="su-course-err"></small>
+            </div>
+            <div class="field span2" data-f="slot">
+              <label for="su-slot">Preferred lesson time</label>
+              <select id="su-slot" name="slot">
+                <option value="">No preference</option><option>Morning (6 to 10)</option><option>Afternoon (12 to 4)</option><option>Evening (5 to 8)</option>
+              </select>
+            </div>
+          </div>
+          <fieldset class="opts"><legend>Do you already have a learner's licence? *</legend>
+            <label><input type="radio" name="ll" value="Yes" /><span>Yes</span></label>
+            <label><input type="radio" name="ll" value="No" checked /><span>No</span></label>
+          </fieldset>
+          <div id="llBox" hidden>
+            <div class="grid2">
+              <div class="field" data-f="llno">
+                <label for="su-llno">Learner's licence no. *</label>
+                <input id="su-llno" name="llno" type="text" autocomplete="off" aria-describedby="su-llno-err" />
+                <small class="field__err" id="su-llno-err"></small>
+              </div>
+              <div class="field" data-f="lldate">
+                <label for="su-lldate">Issue date *</label>
+                <input id="su-lldate" name="lldate" type="date" aria-describedby="su-lldate-err" />
+                <small class="field__err" id="su-lldate-err"></small>
+              </div>
+            </div>
+          </div>
+
+          <h3 class="sect">4 · Secure your account</h3>
+          <div class="grid2">
+            <div class="field" data-f="pw">
+              <label for="su-pw">Password *</label>
+              <div class="pw">
+                <input id="su-pw" name="pw" type="password" autocomplete="new-password" placeholder="8+ chars, letter and number" aria-describedby="su-pw-err" />
+                <button class="pw__eye" type="button" data-eye="su-pw" aria-label="Show password" aria-pressed="false"></button>
+              </div>
+              <small class="field__err" id="su-pw-err"></small>
+            </div>
+            <div class="field" data-f="pw2">
+              <label for="su-pw2">Confirm password *</label>
+              <div class="pw">
+                <input id="su-pw2" name="pw2" type="password" autocomplete="new-password" aria-describedby="su-pw2-err" />
+                <button class="pw__eye" type="button" data-eye="su-pw2" aria-label="Show password" aria-pressed="false"></button>
+              </div>
+              <small class="field__err" id="su-pw2-err"></small>
+            </div>
+          </div>
+          <div class="field" data-f="terms">
+            <label class="check"><input type="checkbox" name="terms" aria-describedby="su-terms-err" /><span>I agree to the Terms and the Privacy Policy *</span></label>
+            <small class="field__err" id="su-terms-err"></small>
+          </div>
+
+          <button class="auth__btn auth__btn--solid" type="submit">Create account</button>
+        </form>
+        <p class="auth__switch">Already have an account? <button type="button" class="auth__link" data-to="login">Login</button></p>
+      </section>
+
+      <!-- success face -->
+      <section class="auth__face auth__ok" id="faceOk" hidden aria-live="polite">
+        <svg class="tick" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="23"/><path d="m15 27 8 8 15-17"/></svg>
+        <h2 id="okTitle">All set</h2>
+        <p id="okText"></p>
+      </section>
+    </div>
+  </div>
 
   <noscript><p style="position:fixed;bottom:1rem;left:1rem;color:#fff">Enable JavaScript to see the FirstGear 3D intro.</p></noscript>
   <script type="module" src="main.js"></script>
   <script type="module" src="hand.js"></script>
+  <script type="module" src="auth.js"></script>
 </body>
 </html>

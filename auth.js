@@ -1,0 +1,257 @@
+/* FirstGear header + login / signup / forgot-password card (UI only: no backend yet).
+ *  - Header button smooth-scrolls to #courses
+ *  - Login button opens the card; Esc / X / click outside closes; focus is trapped and returns to Login
+ *  - Login (Learner | Instructor), Forgot password, and a full Learner signup with inline validation
+ */
+const $ = (id) => document.getElementById(id);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const nav = $('nav'), auth = $('auth'), card = $('authCard'), loginBtn = $('loginBtn');
+const faces = { login: $('faceLogin'), forgot: $('faceForgot'), signup: $('faceSignup'), ok: $('faceOk') };
+let role = 'learner', isOpen = false, busy = false, closeTimer = 0, okTimer = 0;
+
+/* header gets a border + blur once the page scrolls */
+const onScroll = () => nav.classList.toggle('is-scrolled', scrollY > 8);
+addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+$('featBtn').addEventListener('click', (e) => {
+  e.preventDefault();
+  $('courses').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+});
+
+/* ---------- open / close ---------- */
+function show(name) {
+  Object.entries(faces).forEach(([k, el]) => { el.hidden = k !== name; });
+  card.classList.toggle('is-wide', name === 'signup');
+}
+function focusables() {
+  return [...card.querySelectorAll('button, input, select, [href], [tabindex]:not([tabindex="-1"])')]
+    .filter((el) => !el.disabled && el.offsetParent !== null && !el.closest('[hidden]'));
+}
+function resetForms() {
+  ['loginForm', 'signupForm', 'forgotForm'].forEach((id) => $(id).reset());
+  card.querySelectorAll('.field').forEach((f) => { f.classList.remove('is-bad'); const e = f.querySelector('.field__err'); if (e) e.textContent = ''; });
+  card.querySelectorAll('input').forEach((i) => i.removeAttribute('aria-invalid'));
+  card.querySelectorAll('[data-eye]').forEach((b) => setEye(b, false));
+  syncSignup();
+}
+function open() {
+  if (isOpen) return;
+  isOpen = true; clearTimeout(closeTimer); clearTimeout(okTimer);
+  resetForms(); setRole('learner'); show('login');
+  auth.hidden = false; auth.classList.remove('is-closing');
+  void auth.offsetWidth;
+  auth.classList.add('is-open');
+  document.body.style.overflow = 'hidden';
+  setTimeout(() => card.querySelector('.seg__btn.is-on').focus(), 60);
+}
+function close() {
+  if (!isOpen) return;
+  isOpen = false; clearTimeout(okTimer);
+  auth.classList.add('is-closing'); auth.classList.remove('is-open');
+  document.body.style.overflow = '';
+  closeTimer = setTimeout(() => { auth.hidden = true; auth.classList.remove('is-closing'); loginBtn.focus(); }, reduce ? 150 : 200);
+}
+loginBtn.addEventListener('click', open);
+auth.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) close(); });
+addEventListener('keydown', (e) => {
+  if (!isOpen) return;
+  if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+  if (e.key === 'Tab') {
+    const f = focusables(); if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+});
+
+/* ---------- role toggle ---------- */
+const seg = card.querySelector('.seg');
+function setRole(r) {
+  role = r; seg.dataset.role = r;
+  seg.querySelectorAll('.seg__btn').forEach((b) => {
+    const on = b.dataset.role === r; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', String(on));
+  });
+  const learner = r === 'learner';
+  $('signupBlock').hidden = !learner;       // instructors cannot self-register
+  $('instrNote').hidden = learner;
+}
+seg.addEventListener('click', (e) => { const b = e.target.closest('.seg__btn'); if (b) setRole(b.dataset.role); });
+
+/* ---------- flip between faces (0.4s total) ---------- */
+function flipTo(name) {
+  if (busy) return; busy = true;
+  const swap = () => {
+    show(name);
+    const f = focusables().find((el) => el.matches('input:not([type=checkbox]):not([type=radio]), select')) || focusables()[0];
+    f && f.focus(); card.scrollTop = 0;
+  };
+  if (reduce || !card.animate) { swap(); busy = false; return; }
+  card.animate([{ transform: 'rotateY(0)' }, { transform: 'rotateY(90deg)' }], { duration: 200, easing: 'ease-in', fill: 'forwards' })
+    .finished.then(() => {
+      swap();
+      return card.animate([{ transform: 'rotateY(-90deg)' }, { transform: 'rotateY(0)' }], { duration: 200, easing: 'ease-out', fill: 'forwards' }).finished;
+    })
+    .then(() => { card.getAnimations().filter((a) => !(window.CSSAnimation && a instanceof CSSAnimation)).forEach((a) => a.cancel()); busy = false; })
+    .catch(() => { busy = false; });
+}
+$('toSignup').addEventListener('click', () => flipTo('signup'));
+$('toForgot').addEventListener('click', () => flipTo('forgot'));
+card.addEventListener('click', (e) => { const t = e.target.closest('[data-to]'); if (t) flipTo(t.dataset.to); });
+
+/* ---------- show / hide password ---------- */
+function setEye(btn, on) {
+  const inp = $(btn.dataset.eye); inp.type = on ? 'text' : 'password';
+  btn.setAttribute('aria-pressed', String(on)); btn.setAttribute('aria-label', on ? 'Hide password' : 'Show password');
+}
+card.addEventListener('click', (e) => { const b = e.target.closest('[data-eye]'); if (b) setEye(b, b.getAttribute('aria-pressed') !== 'true'); });
+
+/* ---------- validation helpers ---------- */
+const V = {
+  idOrPhone: (v) => { v = v.trim(); if (!v) return 'Enter your phone number or email.'; const ph = v.replace(/[\s-]/g, '').replace(/^\+?91/, ''); return /^[6-9]\d{9}$/.test(ph) || /^\S+@\S+\.\S+$/.test(v) ? '' : 'Enter a valid 10-digit phone or an email.'; },
+  phone: (v) => { const p = v.replace(/[\s-]/g, '').replace(/^\+?91/, ''); return !p ? 'Enter your mobile number.' : /^[6-9]\d{9}$/.test(p) ? '' : 'Enter a valid 10-digit mobile number.'; },
+  email: (v) => (!v.trim() ? 'Enter your email.' : /^\S+@\S+\.\S+$/.test(v.trim()) ? '' : 'That email does not look right.'),
+};
+const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+const ageOf = (iso) => { const b = new Date(iso), t = today(); let a = t.getFullYear() - b.getFullYear(); if (t < new Date(t.getFullYear(), b.getMonth(), b.getDate())) a -= 1; return a; };
+const val = (form, n) => (form.elements[n].value || '').trim();
+
+function setErr(form, name, msg) {
+  const wrap = form.querySelector(`.field[data-f="${name}"]`); if (!wrap) return !msg;
+  const input = wrap.querySelector('input:not([type=checkbox]), select, input[type=checkbox]');
+  wrap.classList.toggle('is-bad', !!msg);
+  const e = wrap.querySelector('.field__err'); if (e) e.textContent = msg || '';
+  if (input) msg ? input.setAttribute('aria-invalid', 'true') : input.removeAttribute('aria-invalid');
+  return !msg;
+}
+function runRules(form, rules, only) {
+  let firstBad = null;
+  Object.entries(rules).forEach(([name, fn]) => {
+    if (only && only !== name) return;
+    const msg = fn(form);
+    if (msg) firstBad = firstBad || name;
+    setErr(form, name, msg);
+  });
+  return firstBad;
+}
+function liveValidate(form, rules) {
+  form.addEventListener('focusout', (e) => { const w = e.target.closest('.field'); if (w && w.dataset.f in rules && e.target.value !== undefined && (e.target.value || w.classList.contains('is-bad'))) runRules(form, rules, w.dataset.f); });
+  form.addEventListener('input', (e) => { const w = e.target.closest('.field'); if (w && w.classList.contains('is-bad') && w.dataset.f in rules) runRules(form, rules, w.dataset.f); });
+}
+function focusField(form, name) { const w = form.querySelector(`.field[data-f="${name}"]`); const i = w && w.querySelector('input, select'); i && i.focus(); }
+
+/* ---------- success face ---------- */
+function done(title, text) {
+  $('okTitle').textContent = title; $('okText').textContent = text;
+  show('ok'); card.scrollTop = 0;
+  const svg = faces.ok.querySelector('.tick'); svg.replaceWith(svg.cloneNode(true));   // replay the tick
+  okTimer = setTimeout(close, 1800);
+}
+
+/* ---------- login ---------- */
+const loginForm = $('loginForm');
+const loginRules = {
+  id: (f) => V.idOrPhone(f.elements.id.value),
+  pw: (f) => (f.elements.pw.value ? '' : 'Enter your password.'),
+};
+liveValidate(loginForm, loginRules);
+loginForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const bad = runRules(loginForm, loginRules); if (bad) return focusField(loginForm, bad);
+  // TODO: call the real login API with { role, id, pw, remember }
+  done('Logged in', `Welcome back! Signed in as ${role}.`);
+});
+
+/* ---------- forgot password ---------- */
+const forgotForm = $('forgotForm');
+const forgotRules = { id: (f) => V.idOrPhone(f.elements.id.value) };
+liveValidate(forgotForm, forgotRules);
+forgotForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const bad = runRules(forgotForm, forgotRules); if (bad) return focusField(forgotForm, bad);
+  // TODO: call the real "send reset link" API
+  done('Check your inbox', 'If an account exists, a reset link is on its way.');
+});
+
+/* ---------- signup ---------- */
+const su = $('signupForm');
+const COURSES = {
+  Scooter: ['Two-Wheeler (₹3,500)', 'Refresher (₹700 per lesson)'],
+  Car: ['Car Learner (₹7,500)', 'Car + Licence (₹10,500)', 'Refresher (₹700 per lesson)'],
+};
+const minAge = () => (su.elements.veh.value === 'Car' ? 18 : 16);
+const isMinor = () => { const d = su.elements.dob.value; return !!d && !isNaN(new Date(d)) && ageOf(d) < 18; };
+
+function syncSignup() {
+  const veh = su.elements.veh.value, sel = su.elements.course, prev = sel.value;
+  sel.innerHTML = '<option value="">Choose a course</option>' + COURSES[veh].map((c) => `<option>${c}</option>`).join('');
+  if (COURSES[veh].includes(prev)) sel.value = prev;
+  $('llBox').hidden = su.elements.ll.value !== 'Yes';
+  $('guardianBox').hidden = !isMinor();
+  su.elements.dob.max = today().toISOString().slice(0, 10);
+  su.elements.lldate.max = today().toISOString().slice(0, 10);
+}
+su.addEventListener('change', (e) => {
+  if (['veh', 'dob', 'll'].includes(e.target.name)) {
+    syncSignup();
+    if (e.target.name !== 'll' && su.elements.dob.value) runRules(su, signupRules, 'dob');
+  }
+});
+
+const signupRules = {
+  name: (f) => (/^[A-Za-z][A-Za-z .'-]{1,59}$/.test(val(f, 'name')) ? '' : 'Enter your full name (letters only).'),
+  dob: (f) => {
+    const d = f.elements.dob.value; if (!d || isNaN(new Date(d))) return 'Enter your date of birth.';
+    const a = ageOf(d); if (a < 0 || a > 100) return 'Enter a valid date of birth.';
+    return a < minAge() ? `Minimum age is ${minAge()} to learn a ${f.elements.veh.value.toLowerCase()}.` : '';
+  },
+  phone: (f) => V.phone(f.elements.phone.value),
+  email: (f) => V.email(f.elements.email.value),
+  gname: (f) => (!isMinor() || /^[A-Za-z][A-Za-z .'-]{1,59}$/.test(val(f, 'gname')) ? '' : 'Enter your guardian\'s name.'),
+  gphone: (f) => (!isMinor() ? '' : V.phone(f.elements.gphone.value)),
+  addr: (f) => (val(f, 'addr').length >= 5 ? '' : 'Enter your address.'),
+  city: (f) => (val(f, 'city').length >= 2 ? '' : 'Enter your city.'),
+  pin: (f) => (/^\d{6}$/.test(val(f, 'pin')) ? '' : 'Enter a 6-digit PIN code.'),
+  course: (f) => (f.elements.course.value ? '' : 'Choose a course.'),
+  llno: (f) => (f.elements.ll.value !== 'Yes' || /^[A-Za-z0-9\/\- ]{6,25}$/.test(val(f, 'llno')) ? '' : 'Enter your learner\'s licence number.'),
+  lldate: (f) => {
+    if (f.elements.ll.value !== 'Yes') return '';
+    const v = f.elements.lldate.value; if (!v) return 'Enter the issue date.';
+    const d = new Date(v), t = today(); if (d > t) return 'Issue date cannot be in the future.';
+    const exp = new Date(d); exp.setMonth(exp.getMonth() + 6);
+    return exp < t ? 'This learner\'s licence expired (valid for 6 months).' : '';
+  },
+  pw: (f) => { const p = f.elements.pw.value; return p.length >= 8 && /[A-Za-z]/.test(p) && /\d/.test(p) ? '' : 'Use 8+ characters with a letter and a number.'; },
+  pw2: (f) => (f.elements.pw2.value && f.elements.pw2.value === f.elements.pw.value ? '' : 'Passwords do not match.'),
+  terms: (f) => (f.elements.terms.checked ? '' : 'Please accept to continue.'),
+};
+liveValidate(su, signupRules);
+su.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const bad = runRules(su, signupRules); if (bad) return focusField(su, bad);
+  // TODO: POST to the signup API. Role is always "learner". Payload = Object.fromEntries(new FormData(su))
+  done('Account created', 'Welcome to FirstGear! You are in as a learner.');
+});
+syncSignup();
+
+/* ---------- course cards: open the signup with the course picked ---------- */
+document.querySelectorAll('.course__cta').forEach((b) => b.addEventListener('click', () => {
+  open(); show('signup'); setRole('learner');
+  su.elements.veh.value = b.dataset.veh; syncSignup(); su.elements.course.value = b.dataset.course;
+  setTimeout(() => su.elements.name.focus(), 80);
+}));
+
+/* ---------- contact form ---------- */
+const cf = $('contactForm');
+const contactRules = {
+  name: (f) => (val(f, 'name').length >= 2 ? '' : 'Enter your name.'),
+  id: (f) => V.idOrPhone(f.elements.id.value),
+  msg: (f) => (val(f, 'msg').length >= 10 ? '' : 'Write at least a short sentence (10+ characters).'),
+};
+liveValidate(cf, contactRules);
+cf.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const bad = runRules(cf, contactRules); if (bad) return focusField(cf, bad);
+  // TODO: POST { name, id, msg } to the contact API
+  cf.reset(); $('contactOk').hidden = false; setTimeout(() => { $('contactOk').hidden = true; }, 6000);
+});
