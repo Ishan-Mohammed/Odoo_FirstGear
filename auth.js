@@ -208,6 +208,7 @@ liveValidate(loginForm, loginRules);
 /* turn "something went wrong" into a sentence a person understands */
 const friendly = (err) => {
   const m = (err && err.message || '').toLowerCase();
+  if (m.includes('not confirmed')) return 'This email is not confirmed yet. Check your inbox.';
   if (m.includes('invalid login')) return 'Wrong email or password. Try again.';
   if (m.includes('already') && m.includes('registered')) return 'This email already has an account. Log in instead.';
   if (m.includes('database error')) return 'The server could not create your profile. Please tell the school office.';
@@ -240,6 +241,11 @@ loginForm.addEventListener('submit', async (e) => {
   setBusy(loginForm, true);
   try {
     const { data, error } = await sb.auth.signInWithPassword({ email: val(loginForm, 'id').toLowerCase(), password: loginForm.elements.pw.value });
+    if (error && /not confirmed/i.test(error.message || '')) {
+      setErr(loginForm, 'id', 'This email is not confirmed yet.');
+      loginAlert('Email not confirmed', 'Open the confirmation email we sent you and click the link, then log in again.');
+      shake(); return focusField(loginForm, 'id');
+    }
     if (error) {
       const em = val(loginForm, 'id').toLowerCase();
       const { data: exists, error: re } = await sb.rpc('email_exists', { p_email: em });
