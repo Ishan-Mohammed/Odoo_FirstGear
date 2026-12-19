@@ -58,17 +58,36 @@ const vehChips = (t) => t.vehicles.map((v) => `<li class="ichip">${v}</li>`).joi
 const womanChip = (t) => (t.woman ? '<li class="ichip ichip--woman">Woman instructor</li>' : '');
 
 /* ---------- cards ---------- */
+const CAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13l2-6h14l2 6v5H3z"/><path d="M3 13h18"/><circle cx="7.5" cy="17.5" r="1.4"/><circle cx="16.5" cy="17.5" r="1.4"/></svg>';
+const SCOOT = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="17" r="2.5"/><circle cx="18" cy="17" r="2.5"/><path d="M8.5 17h5l2-8h-3M16 9l2 8M11 9h3"/></svg>';
+const vehIcons = (t) => t.vehicles.map((v) => (v === 'Car' ? CAR : SCOOT)).join('');
+const vehLabel = (t) => (t.vehicles.length > 1 ? 'Both<i class="sr-only"> car and scooter</i>' : t.vehicles[0]);
 const grid = $('igrid');
 grid.innerHTML = TEAM.map((t, i) => `
   <article class="icard" data-id="${t.id}">
     <div class="icard__top">
-      <span class="av av--${i % 3}" aria-hidden="true">${initials(t.name)}</span>
-      <div><h3>${esc(t.name)}</h3><p class="icard__role">${esc(t.role)} · ${t.years} years</p></div>
+      <span class="av av--${i % 3}" aria-hidden="true"><b>${initials(t.name)}</b></span>
+      <div><p class="icard__kick">${esc(t.role)}</p><h3>${esc(t.name)}</h3></div>
     </div>
-    <p class="icard__tag">${esc(t.tagline)}</p>
-    <ul class="ichips" aria-label="${esc(first(t.name))}'s shift and vehicles">${shiftChip(t)}${vehChips(t)}${womanChip(t)}</ul>
+    <div class="icard__body">
+      <p class="icard__tag">${esc(t.tagline)}</p>
+      ${t.woman ? '<ul class="ichips"><li class="ichip ichip--woman">Woman instructor</li></ul>' : ''}
+    </div>
+    <div class="ifacts" role="group" aria-label="${esc(first(t.name))}: ${t.years} years, ${t.shift} shift">
+      <div><b>${t.years}</b><span>Years</span></div>
+      <div><b>${t.shift === 'Morning' ? SUN : MOON}</b><span>${t.shift}</span></div>
+      <div><b>${vehIcons(t)}</b><span>${vehLabel(t)}</span></div>
+    </div>
     <button class="icard__btn" type="button" data-id="${t.id}" aria-label="View profile of ${esc(t.name)}">View profile</button>
-  </article>`).join('');
+  </article>`).join('') + `
+  <article class="icta">
+    <div>
+      <h3>Not sure who to pick?</h3>
+      <p>Sign up and the school office will suggest an instructor who fits your vehicle and your free hours.</p>
+    </div>
+    <button class="icta__btn" id="ictaBtn" type="button">Start learning</button>
+  </article>`;
+$('ictaBtn').addEventListener('click', () => dispatchEvent(new CustomEvent('fg:signup', { detail: { veh: 'Car' } })));
 
 /* ---------- filters ---------- */
 const RULES = {
@@ -98,7 +117,8 @@ let isOpen = false, openId = null, trigger = null, closeTimer = 0;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function fill(t) {
-  $('ipAv').textContent = initials(t.name);
+  $('ipAv').innerHTML = `<b>${initials(t.name)}</b>`; $('ipAv').className = `av av--big av--${TEAM.indexOf(t) % 3}`;
+  $('ipTag').textContent = t.tagline;
   $('ipName').textContent = t.name;
   $('ipRole').textContent = `${t.role} · ${t.years} years of teaching`;
   $('ipBadges').innerHTML = shiftChip(t) + vehChips(t) + womanChip(t);

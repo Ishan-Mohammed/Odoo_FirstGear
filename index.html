@@ -140,23 +140,30 @@
 
   <!-- Instructors -->
   <section class="panel" id="instructors" aria-labelledby="instTitle">
-    <h2 id="instTitle">Our instructors</h2>
-    <p class="sec__sub">Meet the team of ten. Filter by vehicle, shift or a woman instructor, then open a profile to read more.</p>
-    <ul class="istrip" aria-label="How lessons run">
-      <li>Lessons 6 AM to 8 PM</li>
-      <li>12 dual-control cars</li>
-      <li>Car lessons 45 min</li>
-      <li>Scooter lessons 30 min</li>
-    </ul>
-    <div class="ifilter" role="group" aria-label="Filter instructors">
-      <button class="fchip" type="button" data-f="all" aria-pressed="true">All</button>
-      <button class="fchip" type="button" data-f="car" aria-pressed="false">Car</button>
-      <button class="fchip" type="button" data-f="scooter" aria-pressed="false">Scooter</button>
-      <button class="fchip" type="button" data-f="morning" aria-pressed="false">Morning shift</button>
-      <button class="fchip" type="button" data-f="evening" aria-pressed="false">Evening shift</button>
-      <button class="fchip" type="button" data-f="women" aria-pressed="false">Woman instructor</button>
+    <div class="ihead">
+      <div>
+        <p class="kicker">Meet the team</p>
+        <h2 id="instTitle">Our instructors</h2>
+        <p class="sec__sub">Ten instructors, morning and evening. Filter by vehicle, shift or a woman instructor, then open a profile to read more.</p>
+      </div>
+      <ul class="istrip" aria-label="How lessons run">
+        <li><strong>6 AM to 8 PM</strong><span>Lesson hours</span></li>
+        <li><strong>12</strong><span>Dual-control cars</span></li>
+        <li><strong>45 min</strong><span>Car lesson</span></li>
+        <li><strong>30 min</strong><span>Scooter lesson</span></li>
+      </ul>
     </div>
-    <p class="icount" id="icount" role="status" aria-live="polite"></p>
+    <div class="itools">
+      <div class="ifilter" role="group" aria-label="Filter instructors">
+        <button class="fchip" type="button" data-f="all" aria-pressed="true">All</button>
+        <button class="fchip" type="button" data-f="car" aria-pressed="false">Car</button>
+        <button class="fchip" type="button" data-f="scooter" aria-pressed="false">Scooter</button>
+        <button class="fchip" type="button" data-f="morning" aria-pressed="false">Morning shift</button>
+        <button class="fchip" type="button" data-f="evening" aria-pressed="false">Evening shift</button>
+        <button class="fchip" type="button" data-f="women" aria-pressed="false">Woman instructor</button>
+      </div>
+      <p class="icount" id="icount" role="status" aria-live="polite"></p>
+    </div>
     <div class="igrid" id="igrid"></div>
   </section>
 
@@ -251,6 +258,7 @@
             <p class="ip__role" id="ipRole"></p>
           </div>
         </div>
+        <p class="ip__tag" id="ipTag"></p>
         <ul class="ichips ip__badges" id="ipBadges" aria-label="Shift and vehicles"></ul>
         <p class="ip__bio" id="ipBio"></p>
         <dl class="ip__facts" id="ipFacts"></dl>
