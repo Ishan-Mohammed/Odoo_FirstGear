@@ -8,6 +8,7 @@ import * as R from '../instructor/irules.js';
 import * as LR from '../learner/rules.js';
 import * as AR from './arules.js';
 import { TODAY } from '../learner/seed.js';
+import * as SYNC from '../sync.js';
 import { COURSES, GOV_FEE, EXTRA, INSTR_NAMES, OWNER } from './adata.js';
 
 export const NOW = A.NOW_MIN;
@@ -81,9 +82,10 @@ export function recordPayment({ learner, amount, method }) {
   const left = l.due - amount, rec = { id: '', amount, left };
   A.set((a) => {
     const x = a.roster.find((r) => r.id === learner); x.paid += amount; x.extra = Math.max(0, (x.extra || 0) - Math.max(0, amount - (l.fee - l.paid)));
-    rec.id = 'p' + (++a.seq);
+    rec.id = 'p' + Date.now().toString(36) + (++a.seq);
     a.payments.unshift({ id: rec.id, date: TODAY, learner, amount, method, course: l.course, desc: `${l.courseName}, ${left === 0 ? 'balance' : 'part payment'}`, inv: 'INV-' + (2060 + a.seq) });
   });
+  { const pr = A.get().payments.find((p) => p.id === rec.id), rr = A.get().roster.find((r) => r.id === learner); if (pr) SYNC.pushPayment(pr, rr.paid); }
   if (learner === 'aarav') LS.set((s) => {
     let rest = amount;
     s.invoices.filter((i) => i.status === 'due').forEach((i) => {
@@ -140,7 +142,8 @@ export function addEnquiry(f) {
   guardEdit(); guard();
   if (!f.name || !f.name.trim()) return { ok: false, msg: 'Enter the name.' };
   if (!/^\d[\d\s]{8,}$/.test((f.phone || '').trim())) return { ok: false, msg: 'Enter a 10 digit phone number.' };
-  let id; A.set((a) => { id = 'q' + (++a.seq); a.enquiries.unshift({ id, col: 'new', name: f.name.trim(), phone: f.phone.trim(), area: f.area || 'Kothrud', vehicle: f.vehicle || 'car', source: f.source || 'call', ll: !!f.ll, pickup: f.pickup || '', notes: f.notes || '', trial: null, women: !!f.women }); });
+  let id; A.set((a) => { id = 'q' + Date.now().toString(36) + (++a.seq); a.enquiries.unshift({ id, col: 'new', name: f.name.trim(), phone: f.phone.trim(), area: f.area || 'Kothrud', vehicle: f.vehicle || 'car', source: f.source || 'call', ll: !!f.ll, pickup: f.pickup || '', notes: f.notes || '', trial: null, women: !!f.women }); });
+  SYNC.pushEnquiry(A.get().enquiries.find((e) => e.id === id));
   if (f.trialDate) { const r = bookTrial(id, f.trialDate, f.trialTime); if (!r.ok) return { ok: true, id, trialMsg: r.msg }; }
   return { ok: true, id };
 }
@@ -148,6 +151,7 @@ export function moveEnquiry(id, col) {
   guardEdit(); guard(); const q = A.get().enquiries.find((x) => x.id === id); if (!q || q.col === col) return { ok: true };
   if (col === 'trialbooked' && !q.trial) return { ok: false, msg: 'Pick a trial date and time first. Use "Book trial".', needTrial: true };
   A.set((a) => { const x = a.enquiries.find((e) => e.id === id); x.col = col; if (col === 'enrolled' && !x.learner) x.pendingEnrol = true; });
+  SYNC.pushEnquiryMoved(id, col);
   return { ok: true, enrol: col === 'enrolled' && !q.learner };
 }
 export function bookTrial(id, date, time) {

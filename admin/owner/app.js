@@ -1,5 +1,6 @@
 /* Owner shell: top nav, period toggle, share report, gauge-boot login, and the staff "Access restricted" page. */
 import { hardSignOut } from '../../supabase.js';
+import { startAdminSync } from '../../sync.js';
 import * as A from '../aapi.js';
 import * as D from '../adata.js';
 import { ic, esc, $, $$, sheet, toast, reduce, stateBox, startRouter, bindSeg, seg } from '../ashared.js';
@@ -22,6 +23,7 @@ function restricted() {
 }
 
 function boot() {
+  startAdminSync();
   const arrive = sessionStorage.getItem('fg_arrive'); sessionStorage.removeItem('fg_arrive');
   const NAV = [['dashboard', 'Dashboard', 'gauge'], ['money', 'Money', 'rupee'], ['cars', 'Cars', 'car'], ['instructors', 'Instructors', 'users'], ['learners', 'Learners and licences', 'docs']];
   const SCREENS = { dashboard, money: moneyScreen, cars, instructors, learners };

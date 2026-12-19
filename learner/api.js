@@ -3,6 +3,7 @@ import { get, set, reset as resetStore } from './store.js';
 import { TODAY, INSTRUCTORS } from './seed.js';
 import * as R from './rules.js';
 import { makeQuestions } from './questions.js';
+import * as SYNC from '../sync.js';
 
 const guard = () => { if (get().demo.fail) throw new Error('Network error'); };
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -33,6 +34,11 @@ export function bookLesson({ date, start, instr, car, pickup }) {
     } else s.left = Math.max(0, s.left - 1);
     stamp(s, `Lesson booked: ${R.relDay(date)}, ${R.fmtMin(start)} with ${R.first(R.instrOf(instr).name)}`);
   });
+  SYNC.pushLessonBooked(lesson, (msg) => set((s) => {   // the database said no (for example, someone else took the slot): undo here
+    const i = s.lessons.findIndex((x) => x.id === lesson.id); if (i >= 0) s.lessons.splice(i, 1);
+    if (!extra) s.left = Math.min(R.maxLeft(s), s.left + 1);
+    stamp(s, msg);
+  }));
   return { ok: true, lesson, extra };
 }
 export function cancelLesson(id) {
@@ -44,6 +50,7 @@ export function cancelLesson(id) {
     else { x.status = 'cancelled'; s.left = Math.min(R.maxLeft(s), s.left + 1); }
     stamp(s, info.late ? 'Late cancel · lesson used' : 'Lesson cancelled. Your lesson is back');
   });
+  SYNC.pushLessonChanged(get().lessons.find((y) => y.id === id));
   return { ok: true, late: info.late };
 }
 export function moveLesson(id, { date, start }) {
@@ -56,6 +63,7 @@ export function moveLesson(id, { date, start }) {
     if (info.late) s.left = Math.max(0, s.left - 1);
     stamp(s, `Lesson moved to ${R.relDay(date)}, ${R.fmtMin(start)}`);
   });
+  SYNC.pushLessonChanged(get().lessons.find((y) => y.id === id));
   return { ok: true, late: info.late };
 }
 export function getProgress() {

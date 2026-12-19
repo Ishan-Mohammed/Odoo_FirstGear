@@ -1,5 +1,6 @@
 /* Front Office shell: guard, sidebar, quick actions, search, bell, demo controls, login arrival. */
 import { hardSignOut } from '../../supabase.js';
+import { startAdminSync } from '../../sync.js';
 import * as A from '../aapi.js';
 import * as D from '../adata.js';
 import * as AR from '../arules.js';
@@ -20,6 +21,7 @@ else if (sess.kind === 'owner') location.replace('owner.html#/dashboard');
 else boot();
 
 function boot() {
+  startAdminSync();
   const arrive = sessionStorage.getItem('fg_arrive'); sessionStorage.removeItem('fg_arrive');
   const NAV = [['today', 'Today', 'home'], ['enquiries', 'Enquiries', 'chat'], ['learners', 'Learners', 'users'], ['timetable', 'Timetable', 'calendar'], ['payments', 'Payments', 'receipt'], ['licence', 'Licence tracker', 'docs'], ['vehicles', 'Vehicles', 'car']];
   const logo = `<a class="logo" href="index.html" aria-label="FirstGear website"><span class="logo__mark" aria-hidden="true">1</span><span class="logo__name">First<b>Gear</b></span></a>`;

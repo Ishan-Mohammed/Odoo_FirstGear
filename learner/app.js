@@ -1,6 +1,7 @@
 /* Learner area shell: guard, router, nav, arrival animation, bell, More and Demo sheets. */
 import { session, get, subscribe, set } from './store.js';
 import * as api from './api.js';
+import { startLearnerSync } from '../sync.js';
 import * as R from './rules.js';
 import { $, $$, ic, esc, sheet, toast, animate, tilt, skeleton, stateBox, carSvg, reduce } from './ui.js';
 import home from './screens/home.js';
@@ -32,6 +33,7 @@ function comingSoon() {
 }
 
 function boot() {
+  startLearnerSync();
   if (sess.signup && sess.name && get().learner.name !== sess.name) set((s) => { s.learner.name = sess.name; });
   const arrive = sessionStorage.getItem('fg_arrive'); sessionStorage.removeItem('fg_arrive');
   const logo = `<a class="logo" href="index.html" aria-label="FirstGear website"><span class="logo__mark" aria-hidden="true">1</span><span class="logo__name">First<b>Gear</b></span></a>`;
