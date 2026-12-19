@@ -265,12 +265,14 @@ su.addEventListener('submit', (e) => {
 });
 syncSignup();
 
-/* ---------- course cards: open the signup with the course picked ---------- */
-document.querySelectorAll('.course__cta').forEach((b) => b.addEventListener('click', () => {
+/* ---------- open the signup with a vehicle (and course) picked: course cards and instructor profiles ---------- */
+function startSignup(veh, course) {
   open(); show('signup'); setRole('learner');
-  su.elements.veh.value = b.dataset.veh; syncSignup(); su.elements.course.value = b.dataset.course;
+  su.elements.veh.value = veh; syncSignup(); su.elements.course.value = course || COURSES[veh][0];
   setTimeout(() => su.elements.name.focus(), 80);
-}));
+}
+document.querySelectorAll('.course__cta').forEach((b) => b.addEventListener('click', () => startSignup(b.dataset.veh, b.dataset.course)));
+addEventListener('fg:signup', (e) => startSignup(e.detail.veh, e.detail.course));
 
 /* ---------- contact form ---------- */
 const cf = $('contactForm');
@@ -302,7 +304,7 @@ if (!reduce && 'IntersectionObserver' in window) {
     el.classList.add('sr', 'sr--l'); el.style.setProperty('--sd', `${i * 0.08}s`); items.push(el);
   }));
   add('.about__list', 'sr--r', 0);
-  document.querySelectorAll('.pgrid').forEach((g) => [...g.children].forEach((el, i) => {
+  document.querySelectorAll('.pgrid, .igrid').forEach((g) => [...g.children].forEach((el, i) => {
     el.classList.add('sr'); el.style.setProperty('--sd', `${i * 0.1}s`); items.push(el);
   }));
   const io = new IntersectionObserver((entries) => entries.forEach((en) => {

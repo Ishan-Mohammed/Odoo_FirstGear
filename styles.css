@@ -546,3 +546,53 @@ body:not(.is-revealed) :is(.eyebrow, .stats, .chips li, .skip, .replay, .btn--gh
 
 /* items that slide in from the right must not widen the page on phones */
 .panel, .contact { overflow-x: clip; }
+
+/* ================= instructors: team cards, filters, profile pop-up ================= */
+.istrip { display: flex; flex-wrap: wrap; gap: 0.5rem 1.6rem; margin: -0.6rem 0 1.6rem; color: var(--muted); font-size: 0.9rem; }
+.istrip li { position: relative; padding-left: 1.1rem; }
+.istrip li::before { content: ""; position: absolute; left: 0; top: 0.5em; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.ifilter { display: flex; flex-wrap: wrap; gap: 0.5rem; max-width: 1200px; }
+.fchip { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.04); color: var(--fg); cursor: pointer; font: 600 15px/1 var(--display); letter-spacing: 0.08em; text-transform: uppercase; transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.2s; }
+.fchip:hover { border-color: var(--accent-2); }
+.fchip[aria-pressed="true"] { background: var(--login-bg); border-color: transparent; color: #120a05; }
+.fchip:active { transform: scale(0.97); }
+.fchip:focus-visible, .icard__btn:focus-visible { outline: 0; box-shadow: 0 0 0 3px rgba(255, 176, 32, 0.6); }
+.icount { margin: 0.9rem 0 1.1rem; color: var(--muted); font-size: 0.88rem; }
+
+.igrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.1rem; max-width: 1200px; }
+.icard { position: relative; display: flex; flex-direction: column; gap: 0.85rem; padding: 1.2rem; border: 1px solid var(--line); border-radius: 18px; background: rgba(255, 255, 255, 0.03); transition: transform 0.25s, border-color 0.25s; }
+.icard[hidden] { display: none; }
+.icard:hover { transform: translateY(-4px); border-color: rgba(255, 140, 40, 0.5); }
+.icard__top { display: flex; align-items: center; gap: 0.8rem; }
+.icard h3 { font: 700 1.2rem/1.1 var(--display); text-transform: uppercase; letter-spacing: 0.04em; }
+.icard__role { margin-top: 3px; color: var(--muted); font-size: 0.8rem; }
+.icard__tag { flex: 1; color: var(--fg); font-size: 0.9rem; line-height: 1.45; }
+.icard__btn { height: 44px; border-radius: 12px; border: 1.5px solid rgba(255, 255, 255, 0.28); background: none; color: #fff; cursor: pointer; font: 700 15px/1 var(--display); text-transform: uppercase; letter-spacing: 0.08em; transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.2s; }
+.icard:hover .icard__btn, .icard__btn:hover { background: var(--login-bg); border-color: transparent; color: #120a05; }
+.icard__btn:active { transform: scale(0.97); }
+
+.av { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; font: 800 italic 1.3rem/1 var(--display); letter-spacing: 0.02em; color: #120a05; background: linear-gradient(135deg, var(--accent-2), var(--accent)); box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.06), 0 0 22px rgba(255, 90, 31, 0.28); }
+.av--1 { background: linear-gradient(135deg, var(--accent), #ff2e63); }
+.av--2 { background: linear-gradient(135deg, #ffd166, var(--accent-2)); }
+.av--big { width: 76px; height: 76px; font-size: 1.8rem; }
+
+.ichips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ichip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.16); color: var(--fg); font-size: 0.76rem; line-height: 1; }
+.ichip svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ichip--shift { color: var(--accent-2); border-color: rgba(255, 176, 32, 0.45); background: rgba(255, 176, 32, 0.08); }
+.ichip--woman { color: #ff8fa6; border-color: rgba(255, 46, 99, 0.45); background: rgba(255, 46, 99, 0.08); }
+
+.ip__head { display: flex; align-items: center; gap: 1rem; margin-bottom: 14px; padding-right: 40px; }
+.auth__face .ip__head h2 { margin: 0 0 4px; }
+.ip__role { color: var(--muted); font-size: 0.9rem; }
+.ip__badges { margin-bottom: 14px; }
+.ip__bio { color: var(--fg); line-height: 1.6; margin-bottom: 16px; }
+.ip__facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
+.ip__facts div { padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08); }
+.ip__facts dt { color: var(--muted); font-size: 0.74rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.ip__facts dd { margin-top: 3px; font-weight: 600; font-size: 0.95rem; }
+.ip__note { margin: 16px 0 12px; color: var(--muted); font-size: 0.85rem; line-height: 1.5; }
+
+@media (max-width: 1179px) { .igrid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 600px) { .igrid { grid-template-columns: 1fr; } .ip__facts { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .icard, .fchip, .icard__btn { transition: none; } }

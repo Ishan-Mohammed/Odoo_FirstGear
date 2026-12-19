@@ -141,29 +141,23 @@
   <!-- Instructors -->
   <section class="panel" id="instructors" aria-labelledby="instTitle">
     <h2 id="instTitle">Our instructors</h2>
-    <p class="sec__sub">Ten instructors on morning and evening shifts, so there is a lesson time that fits your day.</p>
-    <div class="pgrid pgrid--4">
-      <article class="pcard">
-        <span class="pcard__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
-        <h3>Lessons 6 AM to 8 PM</h3>
-        <p>Morning and evening shifts. Pick the time that suits your work or classes.</p>
-      </article>
-      <article class="pcard">
-        <span class="pcard__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/></svg></span>
-        <h3>Dual-control cars</h3>
-        <p>All 12 cars have an extra brake on the instructor's side, so you can learn without fear.</p>
-      </article>
-      <article class="pcard">
-        <span class="pcard__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span>
-        <h3>Car and scooter</h3>
-        <p>Your instructor is matched to the vehicle in your course, from a first scooter ride to a full car course.</p>
-      </article>
-      <article class="pcard">
-        <span class="pcard__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/></svg></span>
-        <h3>Notes after every lesson</h3>
-        <p>Your instructor writes down what went well and what to practise next.</p>
-      </article>
+    <p class="sec__sub">Meet the team of ten. Filter by vehicle, shift or a woman instructor, then open a profile to read more.</p>
+    <ul class="istrip" aria-label="How lessons run">
+      <li>Lessons 6 AM to 8 PM</li>
+      <li>12 dual-control cars</li>
+      <li>Car lessons 45 min</li>
+      <li>Scooter lessons 30 min</li>
+    </ul>
+    <div class="ifilter" role="group" aria-label="Filter instructors">
+      <button class="fchip" type="button" data-f="all" aria-pressed="true">All</button>
+      <button class="fchip" type="button" data-f="car" aria-pressed="false">Car</button>
+      <button class="fchip" type="button" data-f="scooter" aria-pressed="false">Scooter</button>
+      <button class="fchip" type="button" data-f="morning" aria-pressed="false">Morning shift</button>
+      <button class="fchip" type="button" data-f="evening" aria-pressed="false">Evening shift</button>
+      <button class="fchip" type="button" data-f="women" aria-pressed="false">Woman instructor</button>
     </div>
+    <p class="icount" id="icount" role="status" aria-live="polite"></p>
+    <div class="igrid" id="igrid"></div>
   </section>
 
   <!-- Journey -->
@@ -241,6 +235,32 @@
     <a class="foot__logo" href="#top">FirstGear</a>
     <nav aria-label="Footer"><a href="#top">Home</a><a href="#instructors">Instructors</a><a href="#courses">Pricing</a><a href="#journey">Journey</a><a href="#about">About</a><a href="#blog">Blog</a><a href="#contact">Contact</a></nav>
   </footer>
+
+  <!-- Instructor profile -->
+  <div class="auth" id="instDlg" hidden>
+    <div class="auth__backdrop" data-close></div>
+    <div class="auth__card is-wide" id="instCard" role="dialog" aria-modal="true" aria-labelledby="ipName">
+      <button class="auth__x" type="button" data-close aria-label="Close profile">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+      <section class="auth__face">
+        <div class="ip__head">
+          <span class="av av--big" id="ipAv" aria-hidden="true"></span>
+          <div>
+            <h2 id="ipName"></h2>
+            <p class="ip__role" id="ipRole"></p>
+          </div>
+        </div>
+        <ul class="ichips ip__badges" id="ipBadges" aria-label="Shift and vehicles"></ul>
+        <p class="ip__bio" id="ipBio"></p>
+        <dl class="ip__facts" id="ipFacts"></dl>
+        <div class="sect">Specialities</div>
+        <ul class="ichips" id="ipSkills"></ul>
+        <p class="ip__note">Lessons run between 6 AM and 8 PM. Car lessons are 45 minutes and scooter lessons are 30.</p>
+        <button class="auth__btn auth__btn--solid" id="ipGo" type="button">Start learning</button>
+      </section>
+    </div>
+  </div>
 
   <!-- Login / signup card -->
   <div class="auth" id="auth" hidden>
@@ -451,6 +471,7 @@
   <noscript><p style="position:fixed;bottom:1rem;left:1rem;color:#fff">Enable JavaScript to see the FirstGear 3D intro.</p></noscript>
   <script type="module" src="main.js"></script>
   <script type="module" src="hand.js"></script>
+  <script type="module" src="instructors.js"></script>
   <script type="module" src="auth.js"></script>
 </body>
 </html>
