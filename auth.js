@@ -304,7 +304,9 @@ if (!reduce && 'IntersectionObserver' in window) {
     el.classList.add('sr', 'sr--l'); el.style.setProperty('--sd', `${i * 0.08}s`); items.push(el);
   }));
   add('.about__list', 'sr--r', 0);
-  document.querySelectorAll('.pgrid, .igrid').forEach((g) => [...g.children].forEach((el, i) => {
+  add('.jr__step', '', 0.09);
+  add('.bfeat', '', 0);
+  document.querySelectorAll('.pgrid, .igrid, .bgrid').forEach((g) => [...g.children].forEach((el, i) => {
     el.classList.add('sr'); el.style.setProperty('--sd', `${i * 0.1}s`); items.push(el);
   }));
   const io = new IntersectionObserver((entries) => entries.forEach((en) => {
