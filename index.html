@@ -28,9 +28,20 @@
       <span class="logo__mark" aria-hidden="true">1</span>
       <span class="logo__name">First<b>Gear</b></span>
     </a>
+    <nav class="nav__links" id="navLinks" aria-label="Main">
+      <a href="#top" class="is-active" aria-current="location">Home</a>
+      <a href="#instructors">Instructors</a>
+      <a href="#courses">Pricing</a>
+      <a href="#journey">Journey</a>
+      <a href="#about">About</a>
+      <a href="#blog">Blog</a>
+      <a href="#contact">Contact</a>
+    </nav>
     <div class="nav__cta">
-      <a class="nav-feat" href="#courses" id="featBtn">Courses</a>
       <button class="nav-login" id="loginBtn" type="button" aria-haspopup="dialog">Login</button>
+      <button class="nav-burger" id="menuBtn" type="button" aria-expanded="false" aria-controls="navLinks" aria-label="Open menu">
+        <span class="burger" aria-hidden="true"><i></i><i></i><i></i></span>
+      </button>
     </div>
   </header>
 
@@ -127,6 +138,75 @@
     </div>
   </section>
 
+  <!-- Instructors -->
+  <section class="panel" id="instructors" aria-labelledby="instTitle">
+    <h2 id="instTitle">Our instructors</h2>
+    <p class="sec__sub">Ten instructors on morning and evening shifts, so there is a lesson time that fits your day.</p>
+    <div class="pgrid pgrid--4">
+      <article class="pcard">
+        <span class="pcard__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+        <h3>Lessons 6 AM to 8 PM</h3>
+        <p>Morning and evening shifts. Pick the time that suits your work or classes.</p>
+      </article>
+      <article class="pcard">
+        <span class="pcard__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/></svg></span>
+        <h3>Dual-control cars</h3>
+        <p>All 12 cars have an extra brake on the instructor's side, so you can learn without fear.</p>
+      </article>
+      <article class="pcard">
+        <span class="pcard__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span>
+        <h3>Car and scooter</h3>
+        <p>Your instructor is matched to the vehicle in your course, from a first scooter ride to a full car course.</p>
+      </article>
+      <article class="pcard">
+        <span class="pcard__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/></svg></span>
+        <h3>Notes after every lesson</h3>
+        <p>Your instructor writes down what went well and what to practise next.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- Journey -->
+  <section class="panel" id="journey" aria-labelledby="journeyTitle">
+    <h2 id="journeyTitle">Your journey</h2>
+    <p class="sec__sub">From your first sign-up to your licence in hand, in five clear steps.</p>
+    <ol class="pgrid pgrid--5 steps">
+      <li class="pcard step"><span class="step__n" aria-hidden="true">01</span><h3>Sign up</h3><p>Create your account and add your ID, address proof and photo once.</p></li>
+      <li class="pcard step"><span class="step__n" aria-hidden="true">02</span><h3>Learner's licence</h3><p>Get your learner's licence. It stays valid for 6 months, so plan your lessons around it.</p></li>
+      <li class="pcard step"><span class="step__n" aria-hidden="true">03</span><h3>Learn</h3><p>Car lessons are 45 minutes and scooter lessons 30. Watch your count go down as you finish each one.</p></li>
+      <li class="pcard step"><span class="step__n" aria-hidden="true">04</span><h3>Book your test</h3><p>You can take the test 30 days after your learner's licence. On Car + Licence we book the RTO test for you.</p></li>
+      <li class="pcard step"><span class="step__n" aria-hidden="true">05</span><h3>Get licensed</h3><p>Pass, collect your licence, and come back for a refresher lesson whenever you want.</p></li>
+    </ol>
+  </section>
+
+  <!-- About -->
+  <section class="panel" id="about" aria-labelledby="aboutTitle">
+    <div class="about__wrap">
+      <div>
+        <h2 id="aboutTitle">About FirstGear</h2>
+        <p class="about__text">FirstGear is a driving school in Pune. About 120 new learners join us every month, from college students on scooters to office workers learning their first car.</p>
+        <p class="about__text">We teach in 12 dual-control cars and on 6 scooters, with 10 instructors on morning and evening shifts.</p>
+      </div>
+      <ul class="about__list" aria-label="What the car courses include">
+        <li>Pick-up from home on the car courses</li>
+        <li>Theory classes and 4 simulator sessions</li>
+        <li>Help with licence forms and the RTO test booking</li>
+        <li>The school car on your test day</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Blog -->
+  <section class="panel" id="blog" aria-labelledby="blogTitle">
+    <h2 id="blogTitle">Blog</h2>
+    <p class="sec__sub">Short guides for new drivers. The first posts are on the way.</p>
+    <div class="pgrid pgrid--3">
+      <article class="pcard post"><span class="post__tag">Coming soon</span><h3>What to expect in your first lesson</h3><p>What to bring, what we will do, and how to calm the nerves.</p></article>
+      <article class="pcard post"><span class="post__tag">Coming soon</span><h3>Your learner's licence in three steps</h3><p>The papers you need and how long each step takes.</p></article>
+      <article class="pcard post"><span class="post__tag">Coming soon</span><h3>Scooter or car: which first?</h3><p>How to choose, and what changes when you move to the second one.</p></article>
+    </div>
+  </section>
+
   <!-- Contact -->
   <section class="contact" id="contact" aria-labelledby="contactTitle">
     <div class="contact__wrap">
@@ -159,7 +239,7 @@
 
   <footer class="foot">
     <a class="foot__logo" href="#top">FirstGear</a>
-    <nav aria-label="Footer"><a href="#top">Home</a><a href="#courses">Courses</a><a href="#contact">Contact</a></nav>
+    <nav aria-label="Footer"><a href="#top">Home</a><a href="#instructors">Instructors</a><a href="#courses">Pricing</a><a href="#journey">Journey</a><a href="#about">About</a><a href="#blog">Blog</a><a href="#contact">Contact</a></nav>
   </footer>
 
   <!-- Login / signup card -->

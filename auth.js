@@ -10,14 +10,44 @@ const nav = $('nav'), auth = $('auth'), card = $('authCard'), loginBtn = $('logi
 const faces = { login: $('faceLogin'), forgot: $('faceForgot'), signup: $('faceSignup'), ok: $('faceOk') };
 let role = 'learner', isOpen = false, busy = false, closeTimer = 0, okTimer = 0;
 
-/* header gets a border + blur once the page scrolls */
-const onScroll = () => nav.classList.toggle('is-scrolled', scrollY > 8);
-addEventListener('scroll', onScroll, { passive: true }); onScroll();
+/* ---------- header links: smooth scroll, active link while scrolling, phone menu ---------- */
+const navLinks = $('navLinks'), menuBtn = $('menuBtn');
+const spy = [...navLinks.querySelectorAll('a')].map((a) => ({ a, el: $(a.getAttribute('href').slice(1)) })).filter((x) => x.el);
 
-$('featBtn').addEventListener('click', (e) => {
-  e.preventDefault();
-  $('courses').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+function setMenu(on) {
+  navLinks.classList.toggle('is-open', on);
+  menuBtn.setAttribute('aria-expanded', String(on));
+  menuBtn.setAttribute('aria-label', on ? 'Close menu' : 'Open menu');
+}
+menuBtn.addEventListener('click', () => setMenu(menuBtn.getAttribute('aria-expanded') !== 'true'));
+document.addEventListener('click', (e) => { if (!e.target.closest('#navLinks, #menuBtn')) setMenu(false); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && navLinks.classList.contains('is-open')) { setMenu(false); menuBtn.focus(); } });
+matchMedia('(min-width: 1080px)').addEventListener('change', () => setMenu(false));
+
+navLinks.addEventListener('click', (e) => {
+  const a = e.target.closest('a'); if (!a) return;
+  e.preventDefault(); setMenu(false);
+  const id = a.getAttribute('href').slice(1), behavior = reduce ? 'auto' : 'smooth';
+  if (id === 'top') scrollTo({ top: 0, behavior }); else $(id).scrollIntoView({ behavior, block: 'start' });
 });
+
+function setActive() {
+  const line = innerHeight * 0.35;
+  let cur = spy[0];
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) cur = spy[spy.length - 1];   // bottom of the page = Contact
+  else {
+    let best = -Infinity;
+    spy.forEach((x) => { const t = x.el.getBoundingClientRect().top; if (t <= line && t > best) { best = t; cur = x; } });
+  }
+  spy.forEach((x) => {
+    const on = x === cur; x.a.classList.toggle('is-active', on);
+    on ? x.a.setAttribute('aria-current', 'location') : x.a.removeAttribute('aria-current');
+  });
+}
+
+/* header gets a border + blur once the page scrolls */
+const onScroll = () => { nav.classList.toggle('is-scrolled', scrollY > 8); setActive(); };
+addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', setActive); onScroll();
 
 /* ---------- open / close ---------- */
 function show(name) {
@@ -37,6 +67,7 @@ function resetForms() {
 }
 function open() {
   if (isOpen) return;
+  setMenu(false);
   isOpen = true; clearTimeout(closeTimer); clearTimeout(okTimer);
   resetForms(); setRole('learner'); show('login');
   auth.hidden = false; auth.classList.remove('is-closing');
@@ -267,6 +298,13 @@ if (!reduce && 'IntersectionObserver' in window) {
   add('.contact__wrap > div', 'sr--l', 0);
   add('.contact__form', 'sr--r', 0);
   add('.foot', '', 0);
+  document.querySelectorAll('.panel').forEach((sec) => sec.querySelectorAll('h2, .sec__sub, .about__text').forEach((el, i) => {
+    el.classList.add('sr', 'sr--l'); el.style.setProperty('--sd', `${i * 0.08}s`); items.push(el);
+  }));
+  add('.about__list', 'sr--r', 0);
+  document.querySelectorAll('.pgrid').forEach((g) => [...g.children].forEach((el, i) => {
+    el.classList.add('sr'); el.style.setProperty('--sd', `${i * 0.1}s`); items.push(el);
+  }));
   const io = new IntersectionObserver((entries) => entries.forEach((en) => {
     if (!en.isIntersecting) return;
     const el = en.target; io.unobserve(el); el.classList.add('in');
