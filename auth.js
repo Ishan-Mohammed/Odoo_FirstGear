@@ -259,7 +259,12 @@ loginForm.addEventListener('submit', async (e) => {
       setErr(loginForm, 'pw', friendly(error)); shake(); return focusField(loginForm, 'pw');
     }
     const { data: prof, error: pe } = await sb.from('profiles').select('role,name,ref_id').eq('id', data.user.id).maybeSingle();
-    if (pe || !prof) { await sb.auth.signOut({ scope: 'local' }); setErr(loginForm, 'id', 'This account has no profile yet. Please contact the school.'); return focusField(loginForm, 'id'); }
+    if (pe || !prof) {
+      console.error('[FirstGear auth] profile lookup', pe, prof);
+      await sb.auth.signOut({ scope: 'local' });
+      setErr(loginForm, 'id', pe ? `Could not read your profile: ${pe.message}` : 'This account has no profile yet. Please contact the school.');
+      return focusField(loginForm, 'id');
+    }
     const tab = role === 'admin' ? ['office', 'owner'] : [role];
     if (!tab.includes(prof.role)) {
       await sb.auth.signOut({ scope: 'local' });
