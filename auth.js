@@ -84,6 +84,10 @@ function close() {
   closeTimer = setTimeout(() => { auth.hidden = true; auth.classList.remove('is-closing'); loginBtn.focus(); }, reduce ? 150 : 200);
 }
 loginBtn.addEventListener('click', open);
+if (location.hash === '#login') {   // sent here by the learner page because nobody is logged in
+  const wait = () => (document.body.classList.contains('is-revealed') ? open() : setTimeout(wait, 300));
+  wait();
+}
 auth.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) close(); });
 addEventListener('keydown', (e) => {
   if (!isOpen) return;
@@ -172,11 +176,17 @@ function liveValidate(form, rules) {
 function focusField(form, name) { const w = form.querySelector(`.field[data-f="${name}"]`); const i = w && w.querySelector('input, select'); i && i.focus(); }
 
 /* ---------- success face ---------- */
-function done(title, text) {
+function done(title, text, after) {
   $('okTitle').textContent = title; $('okText').textContent = text;
   show('ok'); card.scrollTop = 0;
   const svg = faces.ok.querySelector('.tick'); svg.replaceWith(svg.cloneNode(true));   // replay the tick
-  okTimer = setTimeout(close, 1800);
+  okTimer = setTimeout(after || close, after ? 1100 : 1800);
+}
+
+/* ---------- after login or signup: remember who is in, then open the learner area ---------- */
+function enterApp(sess, title, text) {
+  try { localStorage.setItem('fg_session', JSON.stringify(sess)); sessionStorage.setItem('fg_arrive', '1'); } catch (e) { /* private mode: the learner page will send them back here */ }
+  done(title, text, () => { location.href = 'learner.html'; });
 }
 
 /* ---------- login ---------- */
@@ -190,7 +200,7 @@ loginForm.addEventListener('submit', (e) => {
   e.preventDefault();
   const bad = runRules(loginForm, loginRules); if (bad) return focusField(loginForm, bad);
   // TODO: call the real login API with { role, id, pw, remember }
-  done('Logged in', `Welcome back! Signed in as ${role}.`);
+  enterApp({ role, name: 'Aarav Deshmukh', signup: false }, 'Logged in', `Welcome back! Signed in as ${role}.`);
 });
 
 /* ---------- forgot password ---------- */
@@ -261,7 +271,7 @@ su.addEventListener('submit', (e) => {
   e.preventDefault();
   const bad = runRules(su, signupRules); if (bad) return focusField(su, bad);
   // TODO: POST to the signup API. Role is always "learner". Payload = Object.fromEntries(new FormData(su))
-  done('Account created', 'Welcome to FirstGear! You are in as a learner.');
+  enterApp({ role: 'learner', name: val(su, 'name'), signup: true }, 'Account created', 'Welcome to FirstGear! You are in as a learner.');
 });
 syncSignup();
 
