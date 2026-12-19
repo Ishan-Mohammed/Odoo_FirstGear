@@ -104,7 +104,7 @@ addEventListener('keydown', (e) => {
 /* ---------- role toggle ---------- */
 const seg = card.querySelector('.seg');
 function setRole(r) {
-  role = r; seg.dataset.role = r;
+  role = r; seg.dataset.role = r; if ($('loginAlert')) $('loginAlert').hidden = true;
   seg.querySelectorAll('.seg__btn').forEach((b) => {
     const on = b.dataset.role === r; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', String(on));
   });
@@ -215,6 +215,16 @@ const friendly = (err) => {
   if (m.includes('failed to fetch') || m.includes('network')) return 'No internet connection. Check it and try again.';
   return 'Something went wrong. Please try again.';
 };
+/* red banner on the login card, with an optional action button */
+let alertAct = null;
+function loginAlert(title, text, act) {
+  $('loginAlertTitle').textContent = title; $('loginAlertText').textContent = text || '';
+  const b = $('loginAlertAct'); alertAct = act || null; b.hidden = !act; if (act) b.textContent = act.label;
+  $('loginAlert').hidden = false;
+}
+const clearAlert = () => { $('loginAlert').hidden = true; alertAct = null; };
+$('loginAlertAct').addEventListener('click', () => { if (alertAct) alertAct.run(); });
+loginForm.addEventListener('input', clearAlert);
 const shake = () => { card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); };
 function setBusy(form, on) { const b = form.querySelector('button[type=submit]'); if (b) { b.disabled = on; b.classList.toggle('is-busy', on); } }
 
@@ -228,9 +238,12 @@ loginForm.addEventListener('submit', async (e) => {
       const em = val(loginForm, 'id').toLowerCase();
       const { data: exists, error: re } = await sb.rpc('email_exists', { p_email: em });
       if (!re && exists === false) {
-        setErr(loginForm, 'id', role === 'learner' ? 'No account found with this email. Please sign up first.' : 'No account found with this email.');
+        setErr(loginForm, 'id', 'No account found with this email.');
+        if (role === 'learner') loginAlert('No account found', 'There is no learner account for this email. New here? Create one in a minute.', { label: 'Create account', run: () => { su.elements.email.value = em; flipTo('signup'); } });
+        else loginAlert('No account found', role === 'admin' ? 'Admin accounts are created by the school. Check your email address.' : 'Instructor accounts are created by the school office. Check your email address.');
         shake(); return focusField(loginForm, 'id');
       }
+      loginAlert('Wrong password', 'The email is right but the password is not. Try again or reset it.', { label: 'Reset password', run: () => { forgotForm.elements.id.value = em; flipTo('forgot'); } });
       setErr(loginForm, 'pw', friendly(error)); shake(); return focusField(loginForm, 'pw');
     }
     const { data: prof, error: pe } = await sb.from('profiles').select('role,name,ref_id').eq('id', data.user.id).maybeSingle();

@@ -338,8 +338,8 @@
         </div>
         <form id="loginForm" novalidate>
           <div class="field" data-f="id">
-            <label for="li-id">Phone number or email</label>
-            <input id="li-id" name="id" type="text" autocomplete="username" inputmode="email" placeholder="98765 43210 or you@email.com" aria-describedby="li-id-err" />
+            <label for="li-id">Email</label>
+            <input id="li-id" name="id" type="text" autocomplete="username" inputmode="email" placeholder="you@email.com" aria-describedby="li-id-err" />
             <small class="field__err" id="li-id-err"></small>
           </div>
           <div class="field" data-f="pw">
@@ -353,6 +353,11 @@
           <div class="row">
             <label class="check"><input type="checkbox" name="remember" /><span>Remember me</span></label>
             <button type="button" class="auth__link" id="toForgot">Forgot password?</button>
+          </div>
+          <div class="alert" id="loginAlert" role="alert" hidden>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.01"/></svg>
+            <div class="alert__body"><strong id="loginAlertTitle"></strong><span id="loginAlertText"></span></div>
+            <button type="button" class="alert__act" id="loginAlertAct" hidden></button>
           </div>
           <button class="auth__btn auth__btn--solid" type="submit">Login</button>
         </form>
