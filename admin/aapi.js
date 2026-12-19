@@ -159,7 +159,7 @@ export function bookTrial(id, date, time) {
   const start = typeof time === 'number' ? time : (+String(time || '8:00').split(':')[0]) * 60 + (+String(time || '8:00').split(':')[1] || 0);
   const dur = AR.lessonMinutes(q.vehicle); const ctx = tctx();
   if (!date || date <= TODAY) return { ok: false, msg: 'Pick a trial day after today.' };
-  const order = (q.women ? ['sunita', 'meera', 'ramesh'] : ['ramesh', 'sunita', 'meera']);
+  const order = (q.women ? ['sunita', 'meera', 'ramesh'] : ['ramesh', 'sunita', 'meera', 'vikram']);
   let pick = null, msg = '';
   for (const iid of order) {
     const car = q.vehicle === 'scooter' ? null : S.get().instrs[iid].car;
@@ -176,7 +176,7 @@ export function enrol(f) {
   guardEdit(); guard();
   const c = COURSES.find((x) => x.id === f.course); if (!c) return { ok: false, msg: 'Pick a course.' };
   const st = S.get(); const counts = {}; A.get().roster.forEach((r) => { counts[r.instr] = (counts[r.instr] || 0) + 1; });
-  const pool = (f.women ? AR.WOMEN : ['ramesh', 'sunita', 'meera']).filter((i) => !R.leaveDays(st.instrs[i], TODAY)); const instr = pool.sort((a, b) => (counts[a] || 0) - (counts[b] || 0))[0] || 'ramesh';
+  const pool = (f.women ? AR.WOMEN : ['ramesh', 'sunita', 'meera', 'vikram']).filter((i) => !R.leaveDays(st.instrs[i], TODAY)); const instr = pool.sort((a, b) => (counts[a] || 0) - (counts[b] || 0))[0] || 'ramesh';
   const web = A.get().roster.find((r) => r.fromWebsite && r.name.trim().toLowerCase() === f.name.trim().toLowerCase());   // a website signup: fill in their record instead of making a second one
   let id = web ? web.id : AR.slug(f.name); if (!web && A.get().roster.some((r) => r.id === id)) id += '-' + (A.get().seq + 1);
   const pay = f.plan === 'full' ? c.price : Math.ceil(c.price / 2 / 50) * 50;

@@ -11,6 +11,7 @@ export const LOGINS = [
   { id: 'sunita', email: 'sunita@firstgear.demo', name: 'Sunita Pawar' },
   { id: 'anil', email: 'anil@firstgear.demo', name: 'Anil Gaikwad' },
   { id: 'meera', email: 'meera@firstgear.demo', name: 'Meera Kulkarni' },
+  { id: 'vikram', email: 'vikram@firstgear.demo', name: 'Vikram Salunkhe' },
 ];
 const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toISOString().slice(0, 10);
 const day = (n) => addDays(TODAY, n);
@@ -82,6 +83,7 @@ export function fresh() {
       ramesh: { name: 'Ramesh Jadhav', shift: [360, 780], car: 'car3', checkin: { time: '6:00 AM', car: 'car3' }, leave: [], phone: '98220 11111', years: 12, daily: [3.75, 3, 3.75, 3, 3.75, 3], monthBase: 80.25 },
       sunita: { name: 'Sunita Pawar', shift: [360, 780], car: 'car5', checkin: { time: '6:00 AM', car: 'car5' }, leave: [], phone: '98220 22222', years: 9, daily: [3, 3, 3, 2.25, 3, 4.5], monthBase: 77.25 },
       anil: { name: 'Anil Gaikwad', shift: [360, 780], car: 'car7', checkin: null, leave: [[TODAY, day(2)]], phone: '98220 33333', years: 7, daily: [3, 3, 3, 0, 0, 0], monthBase: 60 },
+      vikram: { name: 'Vikram Salunkhe', shift: [780, 1200], car: 'car3', checkin: null, leave: [], phone: '98220 55555', years: 10, daily: [2.25, 3, 3, 2.25, 3, 3], monthBase: 66 },
       meera: { name: 'Meera Kulkarni', shift: [780, 1200], car: 'car5', checkin: null, leave: [], phone: '98220 44444', years: 8, daily: [2.25, 3, 3, 3, 3, 3], monthBase: 70.5 },
     },
     learners, lessons: ls,
@@ -96,6 +98,7 @@ export function fresh() {
       ramesh: [['New booking: Aarav Deshmukh, Mon 21 Dec 7:00 AM', '9:40 AM'], ['Cancelled late: Kunal Mehta 11:15 AM (lesson used)', '8:45 AM'], ['Learner reassigned to you: Vikas Pawar (from Anil Gaikwad, on leave)', '8:10 AM'], ['Alert: Car 7 is off road', 'Yesterday']],
       sunita: [['New booking: Neha Patil, Mon 21 Dec 8:30 AM', '9:30 AM'], ['Learner reassigned to you: Aditi Menon (from Anil Gaikwad, on leave)', '8:10 AM'], ['Car 5 is shared with Meera Kulkarni from 1:00 PM', 'Yesterday']],
       meera: [['New booking: Divya Rao, Mon 21 Dec 1:45 PM', '9:15 AM'], ['Learner reassigned to you: Sameer Khan (from Anil Gaikwad, on leave)', '8:10 AM'], ['Your shift starts at 1:00 PM. Check in to Car 5 when you arrive.', '8:00 AM']],
+      vikram: [['Welcome to FirstGear. Your shift starts at 1:00 PM in Car 3.', '9:00 AM']],
       anil: [['You are on leave 20 to 22 Dec. Your lessons were moved.', '8:00 AM'], ['Fine recorded: Rs 1,000, red light, Car 7, 11 Dec', 'Yesterday'], ['Alert: Car 7 is off road', 'Yesterday']],
     },
     pings: [],            // messages for learners (shown as a count only, except Aarav who gets a real notification)
@@ -106,7 +109,7 @@ export function fresh() {
 const KEY = 'fg_school_v1';
 let state = load();
 const subs = new Set();
-function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) return s; } catch (e) { /* ignore */ } return fresh(); }
+function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { const f = fresh(); if (!s.instrs.vikram) { s.instrs.vikram = f.instrs.vikram; s.notifs.vikram = f.notifs.vikram; } return s; } } catch (e) { /* ignore */ } return fresh(); }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage blocked */ } };
 export const get = () => state;
 export function set(fn) { fn(state); save(); subs.forEach((f) => f(state)); }

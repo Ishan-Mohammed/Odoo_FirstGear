@@ -16,7 +16,7 @@ export const COURSES = [
   { id: 'refresh', name: 'Refresher', price: 3000, lessons: 6, veh: 'car', blurb: 'For people who already hold a licence' },
 ];
 export const ACCOUNTS = { officepep: { id: 'officepep', kind: 'office', name: 'Office team' }, owner: { id: 'owner', kind: 'owner', name: 'Owner' } };
-export const INSTR_NAMES = { ramesh: 'Ramesh Jadhav', sunita: 'Sunita Pawar', anil: 'Anil Gaikwad', meera: 'Meera Kulkarni' };
+export const INSTR_NAMES = { ramesh: 'Ramesh Jadhav', sunita: 'Sunita Pawar', anil: 'Anil Gaikwad', meera: 'Meera Kulkarni', vikram: 'Vikram Salunkhe' };
 export const WOMEN = ['sunita', 'meera'];
 export const STAGES = [['docs', 'Documents'], ['applied', 'LL applied'], ['wait', 'Waiting'], ['booked', 'Test booked'], ['passed', 'Passed'], ['failed', 'Failed']];
 

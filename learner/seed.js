@@ -8,6 +8,7 @@ export const INSTRUCTORS = [
   { id: 'sunita', name: 'Sunita Pawar', w: true, fit: 91, years: 9 },
   { id: 'anil', name: 'Anil Gaikwad', w: false, fit: 84, years: 7 },
   { id: 'meera', name: 'Meera Kulkarni', w: true, fit: 89, years: 8 },
+  { id: 'vikram', name: 'Vikram Salunkhe', w: false, fit: 87, years: 10 },
 ];
 export const CARS = [
   { id: 'car3', name: 'Car 3', model: 'Swift' },
