@@ -13,7 +13,7 @@ Built for the **Odoo 2026 24-hour hackathon**, problem statement: *Driving Schoo
 |---|
 | Ishan Mohammed |
 | Vighnesh V Gopal |
-| Suhara S |
+| Suhra S |
 | Zayan Mohammed Ashak |
 
 ---
