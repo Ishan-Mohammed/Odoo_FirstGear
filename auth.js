@@ -225,7 +225,11 @@ function loginAlert(title, text, act) {
 const clearAlert = () => { $('loginAlert').hidden = true; alertAct = null; };
 $('loginAlertAct').addEventListener('click', () => { if (alertAct) alertAct.run(); });
 loginForm.addEventListener('input', clearAlert);
-const shake = () => { card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); };
+/* shake with the Web Animations API: a CSS class would replace the card's open animation and leave it invisible */
+const shake = () => {
+  if (reduce || !card.animate) return;
+  card.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-9px)' }, { transform: 'translateX(9px)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(5px)' }, { transform: 'translateX(0)' }], { duration: 280, easing: 'ease-in-out' });
+};
 function setBusy(form, on) { const b = form.querySelector('button[type=submit]'); if (b) { b.disabled = on; b.classList.toggle('is-busy', on); } }
 
 loginForm.addEventListener('submit', async (e) => {
