@@ -25,7 +25,8 @@ const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 /* ------------------------------ renderer ------------------------------ */
 const canvas = $('stage');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+let pixelRatio = Math.min(devicePixelRatio, 1.5);   // 2x costs ~1.8x the fill rate for little visible gain
+renderer.setPixelRatio(pixelRatio);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
@@ -55,13 +56,15 @@ const ground = new THREE.Mesh(
 scene.add(ground);
 
 // tyre marks painted onto a canvas decal
-const SKID_SIZE = 2048, SKID_WORLD = 44;
+const SKID_SIZE = 1024, SKID_WORLD = 44;
 const skidCanvas = document.createElement('canvas');
 skidCanvas.width = skidCanvas.height = SKID_SIZE;
 const sctx = skidCanvas.getContext('2d');
 sctx.lineCap = 'round';
 const skidTex = new THREE.CanvasTexture(skidCanvas);
 skidTex.colorSpace = THREE.SRGBColorSpace;
+skidTex.generateMipmaps = false; skidTex.minFilter = THREE.LinearFilter;   // cheap re-uploads
+let skidDirty = false;
 const skidMesh = new THREE.Mesh(
   new THREE.PlaneGeometry(SKID_WORLD, SKID_WORLD).rotateX(-Math.PI / 2),
   new THREE.MeshBasicMaterial({ map: skidTex, transparent: true, depthWrite: false, fog: false })
@@ -76,7 +79,7 @@ function skidSegment(lastSkid, i, x, z, alpha) {
     sctx.strokeStyle = `rgba(0,0,0,${alpha})`;
     sctx.lineWidth = 0.27 * (SKID_SIZE / SKID_WORLD);
     sctx.beginPath(); sctx.moveTo(q[0], q[1]); sctx.lineTo(p[0], p[1]); sctx.stroke();
-    skidTex.needsUpdate = true;
+    skidDirty = true;
   }
   lastSkid[i] = p;
 }
@@ -341,11 +344,19 @@ function driveVehicle(v, t) {
 /* --------------------------------- loop -------------------------------- */
 let fitK = 1;   // pulls the camera back on squarer screens
 const clock = new THREE.Clock();
+const perf = { sum: 0, n: 0 };
 function frame() {
   const raw = clock.getDelta(), dt = Math.min(raw, 0.05), now = clock.elapsedTime;
+  if (skidDirty) { skidTex.needsUpdate = true; skidDirty = false; }
+  // adaptive resolution: if the GPU struggles for ~1s, drop the pixel ratio a notch instead of stuttering
+  perf.sum += raw; perf.n += 1;
+  if (perf.n >= 45) {
+    const avg = perf.sum / perf.n; perf.sum = 0; perf.n = 0;
+    if (avg > 1 / 40 && pixelRatio > 1) { pixelRatio = Math.max(1, pixelRatio - 0.25); renderer.setPixelRatio(pixelRatio); resize(); }
+  }
 
   if (mode === 'intro') {
-    introT += Math.min(raw, 0.25);   // real-time so slow GPUs don't stretch the intro
+    introT += Math.min(raw, 1 / 30);   // a single slow frame no longer makes the vehicles jump
     let settle = 0;
     ALL.forEach((v) => { const s = driveVehicle(v, introT); if (v.name === 'car' && s) settle = s; });
     glow.material.opacity = smooth(T_BRAKE1 - 0.6, T_END + 0.4, introT) * 0.85;
@@ -392,13 +403,18 @@ addEventListener('resize', resize);
 resize();
 
 /* --------------------------------- boot -------------------------------- */
+function prewarm() {
+  // compile shaders and upload textures once, off-screen, so the first drift frames are not heavy
+  ALL.forEach((v) => { if (!v.ready) return; const p = samplePath(v, 0); place(v, p.x, p.z, p.yaw, 0, 0); v.root.visible = true; v.shadow.visible = true; });
+  try { renderer.compile(scene, camera); renderer.render(scene, camera); renderer.render(scene, camera); } catch (e) { /* ignore */ }
+  ALL.forEach((v) => { v.root.visible = false; v.shadow.visible = false; });
+  clock.getDelta();
+}
 function ready() {
-  // wait until the opening title has finished writing, then drift it back and start the 3D drift
-  Promise.resolve(window.__fgWrite).catch(() => {}).then(() => {
-    body.classList.remove('is-loading');
-    body.classList.add('is-ready');
-    setTimeout(startIntro, 1100);
-  });
+  prewarm();
+  body.classList.remove('is-loading');
+  body.classList.add('is-ready');
+  setTimeout(startIntro, 450);
 }
 camera.position.set(...CFG.camera.pos);
 requestAnimationFrame(frame);

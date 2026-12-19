@@ -255,3 +255,35 @@ cf.addEventListener('submit', (e) => {
   // TODO: POST { name, id, msg } to the contact API
   cf.reset(); $('contactOk').hidden = false; setTimeout(() => { $('contactOk').hidden = true; }, 6000);
 });
+
+/* ---------- slide-in on scroll: sections glide in as they enter the screen ---------- */
+if (!reduce && 'IntersectionObserver' in window) {
+  const items = [];
+  const add = (sel, dir, step) => document.querySelectorAll(sel).forEach((el, i) => {
+    el.classList.add('sr'); if (dir) el.classList.add(dir); el.style.setProperty('--sd', `${i * step}s`); items.push(el);
+  });
+  add('.courses h2, .courses .sec__sub', 'sr--l', 0.08);
+  add('.course', '', 0.12);
+  add('.contact__wrap > div', 'sr--l', 0);
+  add('.contact__form', 'sr--r', 0);
+  add('.foot', '', 0);
+  const io = new IntersectionObserver((entries) => entries.forEach((en) => {
+    if (!en.isIntersecting) return;
+    const el = en.target; io.unobserve(el); el.classList.add('in');
+    setTimeout(() => el.classList.remove('sr', 'sr--l', 'sr--r', 'in'), 1100);   // hand back to normal hover styles
+  }), { threshold: 0.15, rootMargin: '0px 0px -6% 0px' });
+  items.forEach((el) => io.observe(el));
+}
+
+/* ---------- scroll-linked slide: hero drifts back + fades while the Courses panel slides up over it ---------- */
+if (!reduce) {
+  const root = document.documentElement;
+  let ticking = false;
+  const upd = () => {
+    ticking = false;
+    const p = Math.min(1, Math.max(0, scrollY / (innerHeight * 0.85)));
+    root.style.setProperty('--p', p.toFixed(3));
+  };
+  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(upd); } }, { passive: true });
+  upd();
+}

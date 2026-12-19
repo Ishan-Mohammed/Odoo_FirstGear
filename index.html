@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&family=Inter:wght@400;500;600&family=Satisfy&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
+  <script>document.documentElement.classList.add('js')</script>
   <script type="importmap">
     { "imports": { "three": "./vendor/three.module.js" } }
   </script>
@@ -20,13 +21,6 @@
   <canvas id="stage" aria-hidden="true"></canvas>
   <div class="vignette" aria-hidden="true"></div>
   <div class="ghost-word" aria-hidden="true">FIRSTGEAR</div>
-
-  <!-- Opening title: FirstGear is hand-written first, then it drifts back and the 3D scene starts -->
-  <div class="loader" id="loader" role="status" aria-label="FirstGear">
-    <div class="loader__stage">
-      <div class="hand hand--intro" id="introTitle"><span class="hand__plain" aria-hidden="true">FirstGear</span></div>
-    </div>
-  </div>
 
   <!-- Nav -->
   <header class="nav" id="nav">

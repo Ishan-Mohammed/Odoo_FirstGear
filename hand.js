@@ -16,8 +16,6 @@ const HAND = {
   fill: 0.45,      // gradient fill fades in after writing
   underline: 0.5,  // swoosh under the word
 };
-// the big opening title (written first, before the 3D scene)
-const INTRO = { word: 'FirstGear', start: 0.35, draw: 2.4, letter: 0.8, fill: 0.5, underline: 0.6, hold: 0.55 };
 const FS = 160;    // measuring font size (the SVG scales with CSS)
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -144,18 +142,8 @@ function write(root, cfg, gid) {
     });
 }
 
-/* 1) opening title: writes by itself as soon as the page opens */
-const intro = document.getElementById('introTitle');
 const body = document.body;
-window.__fgWrite = intro
-  ? write(intro, INTRO, 'hwGradIntro').then((ok) => {
-      intro.classList.add('is-writing');
-      const total = INTRO.start + INTRO.draw + INTRO.fill + INTRO.underline + INTRO.hold;
-      return new Promise((r) => setTimeout(r, total * 1000));
-    })
-  : Promise.resolve();
-
-/* 2) hero title: writes when the car and scooter have parked (body.is-revealed) */
+/* hero title: writes when the car and scooter have parked (body.is-revealed) */
 const hero = document.getElementById('handTitle');
 if (hero) {
   write(hero, HAND, 'hwGradHero').then(() => sync());
