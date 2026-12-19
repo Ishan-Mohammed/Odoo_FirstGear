@@ -224,7 +224,15 @@ loginForm.addEventListener('submit', async (e) => {
   setBusy(loginForm, true);
   try {
     const { data, error } = await sb.auth.signInWithPassword({ email: val(loginForm, 'id').toLowerCase(), password: loginForm.elements.pw.value });
-    if (error) { setErr(loginForm, 'pw', friendly(error)); shake(); return focusField(loginForm, 'pw'); }
+    if (error) {
+      const em = val(loginForm, 'id').toLowerCase();
+      const { data: exists, error: re } = await sb.rpc('email_exists', { p_email: em });
+      if (!re && exists === false) {
+        setErr(loginForm, 'id', role === 'learner' ? 'No account found with this email. Please sign up first.' : 'No account found with this email.');
+        shake(); return focusField(loginForm, 'id');
+      }
+      setErr(loginForm, 'pw', friendly(error)); shake(); return focusField(loginForm, 'pw');
+    }
     const { data: prof, error: pe } = await sb.from('profiles').select('role,name,ref_id').eq('id', data.user.id).maybeSingle();
     if (pe || !prof) { await sb.auth.signOut({ scope: 'local' }); setErr(loginForm, 'id', 'This account has no profile yet. Please contact the school.'); return focusField(loginForm, 'id'); }
     const tab = role === 'admin' ? ['office', 'owner'] : [role];
