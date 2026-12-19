@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FirstGear — If you can think it, you can drive it</title>
+  <meta name="description" content="FirstGear is a modern driving school. Patient instructors, flexible lessons and a test-ready plan that gets you licensed with confidence." />
+  <meta name="theme-color" content="#07070a" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&family=Inter:wght@400;500;600&family=Satisfy&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.js" } }
+  </script>
+</head>
+<body class="is-loading">
+
+  <!-- 3D stage -->
+  <canvas id="stage" aria-hidden="true"></canvas>
+  <div class="vignette" aria-hidden="true"></div>
+  <div class="ghost-word" aria-hidden="true">FIRSTGEAR</div>
+
+  <!-- Opening title: FirstGear is hand-written first, then it drifts back and the 3D scene starts -->
+  <div class="loader" id="loader" role="status" aria-label="FirstGear">
+    <div class="loader__stage">
+      <div class="hand hand--intro" id="introTitle"><span class="hand__plain" aria-hidden="true">FirstGear</span></div>
+    </div>
+  </div>
+
+  <!-- Nav -->
+  <header class="nav" id="nav">
+    <a class="logo" href="#top" aria-label="FirstGear home">
+      <span class="logo__mark" aria-hidden="true">1</span>
+      <span class="logo__name">First<b>Gear</b></span>
+    </a>
+    <nav class="nav__links" aria-label="Primary">
+      <a href="#courses">Courses</a>
+      <a href="#instructors">Instructors</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#results">Pass rates</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <div class="nav__cta">
+      <a class="link-quiet" href="#login">Log in</a>
+      <a class="btn btn--sm" href="#book">Book a lesson</a>
+    </div>
+  </header>
+
+  <!-- Hero -->
+  <main class="hero" id="top">
+    <div class="hero__copy">
+      <p class="eyebrow reveal" style="--d:0"><span class="dot"></span> Now booking · Beginner to test-ready</p>
+
+      <h1 class="hand" id="handTitle" aria-label="FirstGear">
+        <span class="hand__plain" aria-hidden="true">FirstGear</span>
+      </h1>
+      <p class="subtitle reveal" style="--d:24">
+        <span>Nervous today.</span> <span class="subtitle__accent">Licensed tomorrow.</span>
+      </p>
+
+      <p class="lead reveal" style="--d:26">
+        Patient, certified instructors. Dual-control cars. Lessons that fit your week.
+        FirstGear takes you from your very first turn of the key to a confident pass.
+      </p>
+
+      <div class="cta reveal" style="--d:28">
+        <a class="btn" href="#book">Book your first lesson <span class="arrow" aria-hidden="true">→</span></a>
+        <a class="btn btn--ghost" href="#how"><span class="play" aria-hidden="true">▶</span> See how it works</a>
+      </div>
+
+      <ul class="chips reveal" style="--d:30" aria-label="Courses">
+        <li>Absolute beginner</li>
+        <li>Automatic</li>
+        <li>Manual</li>
+        <li>Test crash-course</li>
+        <li>Refresher</li>
+      </ul>
+    </div>
+
+    <!-- Gear HUD -->
+    <aside class="gears reveal" style="--d:3" aria-label="Gear indicator: first gear">
+      <span>R</span><span>N</span><span id="gear1" class="on">1</span><span>2</span><span>3</span><span>4</span><span>5</span>
+    </aside>
+
+    <!-- Intro controls -->
+    <div class="intro-ctl">
+      <button class="skip" id="skip" type="button">Skip intro ⏭</button>
+      <button class="replay" id="replay" type="button" aria-label="Replay the drift intro">↻ Replay drift</button>
+    </div>
+
+    <!-- Stats -->
+    <section class="stats reveal" style="--d:6" aria-label="FirstGear in numbers">
+      <div><strong data-count="98" data-suffix="%">98%</strong><span>First-time pass rate</span></div>
+      <div><strong data-count="12000" data-suffix="+">12,000+</strong><span>Learners licensed</span></div>
+      <div><strong data-count="150" data-suffix="+">150+</strong><span>Certified instructors</span></div>
+      <div><strong>4.9<small>/5</small></strong><span>Average learner rating</span></div>
+    </section>
+  </main>
+
+  <noscript><p style="position:fixed;bottom:1rem;left:1rem;color:#fff">Enable JavaScript to see the FirstGear 3D intro.</p></noscript>
+  <script type="module" src="main.js"></script>
+  <script type="module" src="hand.js"></script>
+</body>
+</html>
