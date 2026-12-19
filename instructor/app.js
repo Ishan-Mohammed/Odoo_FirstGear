@@ -2,6 +2,7 @@
 import * as A from './iapi.js';
 import * as S from './data.js';
 import { hardSignOut } from '../supabase.js';
+import { startInstructorSync } from '../sync.js';
 import { ic, esc, $, $$, sheet, toast, animate, tilt, skeleton, stateBox, carSvg, reduce, initials } from '../learner/ui.js';
 import today from './screens/today.js';
 import schedule from './screens/schedule.js';
@@ -18,6 +19,7 @@ if (!sess) location.replace(raw && raw.role === 'learner' ? 'learner.html' : 'in
 else boot();
 
 function boot() {
+  startInstructorSync();
   const iid = sess.id;
   if (!S.get().instrs[iid]) { hardSignOut(); location.replace('index.html#login'); return; }
   const arrive = sessionStorage.getItem('fg_arrive'); sessionStorage.removeItem('fg_arrive');

@@ -80,7 +80,8 @@ export function submitAttempt(score) {
 }
 export function getBills() { guard(); const st = get(); return { st, plan: R.planBar(st), due: R.balanceDue(st) }; }
 export function payBalance() {
-  guard(); const method = 'UPI';
+  guard(); const method = 'UPI'; const owed = R.balanceDue(get());
+  SYNC.pushLearnerPaid(owed);
   set((s) => { s.invoices.forEach((i) => { if (i.status === 'due') { i.status = 'paid'; i.method = method; i.paidOn = TODAY; } }); stamp(s, 'Payment received. Thank you'); });
   return { ok: true };
 }

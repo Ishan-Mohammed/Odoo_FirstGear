@@ -177,16 +177,19 @@ export function enrol(f) {
   const c = COURSES.find((x) => x.id === f.course); if (!c) return { ok: false, msg: 'Pick a course.' };
   const st = S.get(); const counts = {}; A.get().roster.forEach((r) => { counts[r.instr] = (counts[r.instr] || 0) + 1; });
   const pool = (f.women ? AR.WOMEN : ['ramesh', 'sunita', 'meera']).filter((i) => !R.leaveDays(st.instrs[i], TODAY)); const instr = pool.sort((a, b) => (counts[a] || 0) - (counts[b] || 0))[0] || 'ramesh';
-  let id = AR.slug(f.name); if (A.get().roster.some((r) => r.id === id)) id += '-' + (A.get().seq + 1);
+  const web = A.get().roster.find((r) => r.fromWebsite && r.name.trim().toLowerCase() === f.name.trim().toLowerCase());   // a website signup: fill in their record instead of making a second one
+  let id = web ? web.id : AR.slug(f.name); if (!web && A.get().roster.some((r) => r.id === id)) id += '-' + (A.get().seq + 1);
   const pay = f.plan === 'full' ? c.price : Math.ceil(c.price / 2 / 50) * 50;
   const docsOk = f.docs.every((d) => d === 'ok');
   A.set((a) => {
-    a.roster.push({ id, name: f.name.trim(), area: f.area || 'Kothrud', phone: f.phone, course: c.id, vehicle: c.veh, instr, parent: f.parent || '', women: !!f.women, fee: c.price, paid: pay, ll: null, applied: false, docs: f.docs.slice(), stage: docsOk && f.ll ? 'applied' : 'docs', test: null, done: 0, ready: 0, joined: TODAY, car: st.instrs[instr].car, extra: 0, notes: [], retest: null, signed: true });
-    a.payments.unshift({ id: 'p' + (++a.seq), date: TODAY, learner: id, amount: pay, method: f.method, course: c.id, desc: `${c.name}, ${pay >= c.price ? 'full fee' : 'first half'}`, inv: 'INV-' + (2060 + a.seq), govt: c.id === 'carlic' });
+    const entry = { id, name: f.name.trim(), area: f.area || 'Kothrud', phone: f.phone, course: c.id, vehicle: c.veh, instr, parent: f.parent || '', women: !!f.women, fee: c.price, paid: pay, ll: null, applied: false, docs: f.docs.slice(), stage: docsOk && f.ll ? 'applied' : 'docs', test: null, done: 0, ready: 0, joined: TODAY, car: st.instrs[instr].car, extra: 0, notes: [], retest: null, signed: true };
+    if (web) Object.assign(a.roster.find((r) => r.id === id), entry, { fromWebsite: true }); else a.roster.push(entry);
+    a.payments.unshift({ id: 'p' + Date.now().toString(36) + (++a.seq), date: TODAY, learner: id, amount: pay, method: f.method, course: c.id, desc: `${c.name}, ${pay >= c.price ? 'full fee' : 'first half'}`, inv: 'INV-' + (2060 + a.seq), govt: c.id === 'carlic' });
     if (f.enquiry) { const q = a.enquiries.find((e) => e.id === f.enquiry); if (q) { q.col = 'enrolled'; q.learner = id; q.pendingEnrol = false; } }
     else a.enquiries.push({ id: 'e' + (++a.seq), col: 'enrolled', name: f.name.trim(), area: f.area, vehicle: c.veh, source: 'walk-in', ll: !!f.ll, learner: id, phone: f.phone, notes: '', trial: null });
     a.live.learners += 1;
   });
+  { const r = A.get().roster.find((x) => x.id === id); const pr = A.get().payments.find((p) => p.learner === id); SYNC.pushLearner(r).then(() => { if (pr && pay > 0) SYNC.pushPayment(pr); }); if (f.enquiry) SYNC.pushEnquiryEnrolled(f.enquiry); }
   instrNote(instr, `New learner assigned: ${f.name.trim()} (${c.name})`);
   adminNote('doc', `New learner enrolled · ${f.name.trim()} · ${c.name}`);
   return { ok: true, id, paid: pay, balance: c.price - pay, instr, govt: c.id === 'carlic' ? GOV_FEE : 0 };
@@ -203,6 +206,7 @@ export function reassignLearner(id, instr) {
     else S.set((st) => { const y = st.lessons.find((z) => z.id === x.id); y.movedFrom = y.instr; y.instr = instr; y.car = ins.car; });
   });
   A.set((a) => { a.roster.find((r) => r.id === id).instr = instr; });
+  SYNC.pushLearner(A.get().roster.find((r) => r.id === id));
   S.set((st) => { const sl = st.learners.find((r) => r.id === id); if (sl) { sl.prev = iname(l.instr); sl.reassigned = instr; sl.instr = instr; } });
   if (id === 'aarav') LS.set((s) => { s.learner.usual = instr; });
   instrNote(instr, `Learner reassigned to you: ${l.name} (from ${iname(l.instr)})`);
@@ -245,6 +249,7 @@ export function moveLesson(id, start, date) {
   if (p) return { ok: false, msg: p.msg, kind: p.kind };
   applyLesson(l, { start, date }, `Your lesson moved to ${LR.relDay(date)} ${AR.t12(start)}`);
   instrNote(l.instr, `Lesson moved: ${l.who} now ${LR.relDay(date)} ${AR.t12(start)}`);
+  SYNC.pushLessonRow(id);
   return { ok: true, msg: `Moved to ${AR.t12(start)}` };
 }
 export function reassignLesson(id, instr) {
@@ -254,6 +259,7 @@ export function reassignLesson(id, instr) {
   if (p) return { ok: false, msg: p.msg, kind: p.kind };
   applyLesson(l, { instr, car, movedFrom: l.instr, coverWait: false, carWait: false, carPending: false, coverPending: false }, `Your lesson ${LR.relDay(l.date)} ${AR.t12(l.start)} moved to ${iname(instr)}`);
   instrNote(instr, `Lesson moved to you: ${l.who}, ${LR.relDay(l.date)} ${AR.t12(l.start)}`);
+  SYNC.pushLessonRow(id);
   return { ok: true, msg: `Reassigned to ${iname(instr)}` };
 }
 export function refundLesson(id, reason) {
@@ -261,6 +267,7 @@ export function refundLesson(id, reason) {
   const l = lessonInfo(id);
   if (l.src) LS.set((s) => { Object.assign(s.lessons.find((y) => y.id === l.src), { status: 'refunded', refundReason: reason }); s.left = Math.min(LR.maxLeft(s), s.left + 1); s.notifications.unshift({ id: 'n' + Date.now(), text: 'The office gave your lesson back after a late cancel', when: 'Just now', read: false }); });
   else S.set((st) => { Object.assign(st.lessons.find((y) => y.id === id), { status: 'refunded', refundReason: reason }); });
+  SYNC.pushLessonRow(id);
   return { ok: true, msg: 'Lesson refunded with an override reason' };
 }
 export const woman = (id) => { const l = lessonInfo(id); return AR.womanProblem(tctx(), l); };
