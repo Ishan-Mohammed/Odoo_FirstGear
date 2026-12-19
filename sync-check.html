@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FirstGear · connection check</title>
+<style>
+  body{margin:0;background:#0b0b0f;color:#eee;font:15px/1.45 system-ui,sans-serif;padding:24px;max-width:760px;margin-inline:auto}
+  h1{font-size:1.4rem;margin:0 0 4px} p{color:#aaa;margin:4px 0 16px}
+  button{background:#ff5a1f;color:#111;border:0;border-radius:10px;padding:12px 18px;font-weight:700;font-size:15px;cursor:pointer;margin-right:8px}
+  button.g{background:#222;color:#eee;border:1px solid #444}
+  table{width:100%;border-collapse:collapse;margin-top:16px} td{padding:9px 10px;border-bottom:1px solid #222;vertical-align:top}
+  td:first-child{width:34%;color:#ccc} .ok{color:#4ade80;font-weight:700} .bad{color:#ff6b7a;font-weight:700} .msg{color:#ffb3bb;font-size:13px;word-break:break-word}
+  pre{background:#111;border:1px solid #222;border-radius:10px;padding:12px;white-space:pre-wrap;word-break:break-word;font-size:12.5px}
+</style></head><body>
+<h1>Connection check</h1>
+<p>Log in on the site first (as Learner, Office or Owner), then open this page in the same browser and press Run.</p>
+<button id="run">Run check</button><button class="g" id="copy">Copy result</button>
+<table id="t"></table><pre id="out" hidden></pre>
+<script type="module">
+import { sb } from './supabase.js';
+const t = document.getElementById('t'), out = document.getElementById('out'); let lines = [];
+const row = (name, ok, msg) => { t.insertAdjacentHTML('beforeend', `<tr><td>${name}</td><td><span class="${ok ? 'ok' : 'bad'}">${ok ? 'OK' : 'FAILED'}</span>${msg ? `<div class="msg">${String(msg).replace(/</g,'&lt;')}</div>` : ''}</td></tr>`); lines.push(`${ok ? 'OK    ' : 'FAILED'} ${name}${msg ? ' :: ' + msg : ''}`); };
+async function run() {
+  t.innerHTML = ''; lines = [];
+  const { data: ses } = await sb.auth.getSession();
+  const user = ses && ses.session && ses.session.user;
+  row('Logged in to the database', !!user, user ? user.email : 'No database session. Log out, log in again on the main site, then reopen this page.');
+  if (!user) return finish();
+  const { data: prof, error: pe } = await sb.from('profiles').select('role,name,ref_id').eq('id', user.id).maybeSingle();
+  row('Profile (role)', !!prof && !pe, pe ? pe.message : prof ? `${prof.role} · ${prof.name} · ref ${prof.ref_id}` : 'No profile row for this login');
+  if (!prof) return finish();
+  const local = (() => { try { return JSON.parse(localStorage.getItem('fg_session')); } catch (e) { return null; } })();
+  row('Site session matches', !!local && (local.role === prof.role || (local.role === 'admin' && local.kind === prof.role)), local ? JSON.stringify(local) : 'no fg_session');
+  for (const tb of ['learners', 'lessons', 'payments', 'enquiries', 'notifications', 'vehicles']) {
+    const { data, error } = await sb.from(tb).select('*', { count: 'exact' }).limit(1000);
+    row(`Read ${tb}`, !error, error ? error.message : `${data.length} rows visible to you`);
+  }
+  const stamp = Date.now().toString(36);
+  if (prof.role === 'learner') {
+    const id = 'chk' + stamp;
+    const { error } = await sb.from('lessons').insert({ id, learner_id: prof.ref_id, instr_id: 'ramesh', vehicle_id: 'car12', day: '2027-03-01', start_min: 400, dur: 45, status: 'upcoming' });
+    row('Book a test lesson', !error, error && error.message);
+    if (!error) { const { error: e2 } = await sb.from('lessons').update({ status: 'cancelled' }).eq('id', id); row('Cancel the test lesson', !e2, e2 && e2.message); }
+  } else if (prof.role === 'office') {
+    const id = 'chk' + stamp;
+    const { error } = await sb.from('enquiries').insert({ id, name: 'Connection check', phone: '0000000000', source: 'call', col: 'new', notes: 'test row, safe to ignore' });
+    row('Add an enquiry', !error, error && error.message);
+    if (!error) { const { error: e2 } = await sb.from('enquiries').update({ col: 'lost' }).eq('id', id); row('Move the enquiry', !e2, e2 && e2.message); }
+    const { data: l1 } = await sb.from('learners').select('id,paid').limit(1);
+    if (l1 && l1[0]) { const { error: e3 } = await sb.from('learners').update({ paid: l1[0].paid }).eq('id', l1[0].id); row('Update a learner (payments need this)', !e3, e3 && e3.message); }
+  } else { row('Write test', true, `${prof.role} accounts are read-only here`); }
+  const last = localStorage.getItem('fg_sync_last_error'); if (last) row('Last error the site saw', false, last);
+  finish();
+}
+function finish() { out.hidden = false; out.textContent = lines.join('\n'); }
+document.getElementById('run').onclick = run;
+document.getElementById('copy').onclick = () => navigator.clipboard.writeText(lines.join('\n'));
+</script></body></html>
