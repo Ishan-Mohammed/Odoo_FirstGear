@@ -5,6 +5,7 @@ import * as LS from '../learner/store.js';
 import { TODAY } from '../learner/seed.js';
 import * as LR from '../learner/rules.js';
 import * as R from './irules.js';
+import * as SYNC from '../sync.js';
 
 export const NOW = S.NOW_MIN;
 const guard = () => { if (sessionStorage.getItem('fg_ifail') === '1') throw new Error('Network error'); };
@@ -122,6 +123,7 @@ export function submitNote(lid, { attend, ratings, chips, text, ready }) {
       lr.notes.push({ id: `${lr.id}-n${Date.now()}`, no: lr.done, date: TODAY, instr: x.instr, text: note, stars });
     });
   }
+  if (l.fromDb) SYNC.pushLessonDone(l.id, noshow, note, stars);
   return { ok: true, ready, noshow };
 }
 

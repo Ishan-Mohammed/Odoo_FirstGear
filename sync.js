@@ -28,18 +28,42 @@ let timers = [];
 export function stopSync() { timers.forEach(clearInterval); timers = []; }
 function every(ms, fn) { fn(); timers.push(setInterval(() => { if (!document.hidden) fn(); }, ms)); }
 
-/* lessons booked elsewhere appear in the school store; status or time changes follow */
-function mergeSchoolLessons(lessons) {
+/* lessons booked elsewhere appear in the school store; status, time and notes follow */
+const SKILL_NAMES = ['Steering', 'Clutch control', 'Gear change', 'Lane change', 'Reverse parking', 'Hill start', 'Mirrors', 'Parking'];
+const dbStatus = (x) => (x.status === 'late' && /^No-show/i.test(x.note || '') ? 'noshow' : x.status);
+function mergeSchoolLessons(lessons, learnerRows) {
   const s0 = S.get(), l0 = LS.get();
-  const localIds = new Map(s0.lessons.map((x) => [x.id, x]));
   const aaravIds = new Set(l0.lessons.map((x) => x.id));
-  const addL = lessons.filter((x) => !localIds.has(x.id) && !aaravIds.has(x.id));
-  const chg = lessons.filter((x) => { const y = localIds.get(x.id); return y && y.fromDb && (y.status !== x.status || y.date !== x.day || y.start !== x.start_min || y.instr !== x.instr_id); });
-  if (!addL.length && !chg.length) return;
+  lessons = lessons.filter((x) => !aaravIds.has(x.id));
+  const localIds = new Map(s0.lessons.map((x) => [x.id, x]));
+  const sig = (x) => [x.status, x.day, x.start_min, x.instr_id, x.vehicle_id, x.note, x.stars].join('|');
+  const addL = lessons.filter((x) => !localIds.has(x.id));
+  const chg = lessons.filter((x) => { const y = localIds.get(x.id); return y && y.fromDb && y.sig !== sig(x); });
+  const needStub = (learnerRows || []).filter((r) => r.id !== 'aarav' && !s0.learners.some((y) => y.id === r.id) && lessons.some((x) => x.learner_id === r.id));
+  if (!addL.length && !chg.length && !needStub.length) return;
   S.set((s) => {
-    addL.forEach((x) => s.lessons.push({ id: x.id, date: x.day, start: x.start_min, dur: x.dur, instr: x.instr_id, car: x.vehicle_id, learner: x.learner_id, status: x.status, noteDone: false, fromDb: true }));
-    chg.forEach((x) => { const y = s.lessons.find((z) => z.id === x.id); if (y) { y.status = x.status; y.date = x.day; y.start = x.start_min; y.instr = x.instr_id; y.car = x.vehicle_id; } });
+    needStub.forEach((r) => s.learners.push({ id: r.id, name: r.name, area: r.area || 'Pune', pickup: (r.area || 'Pune') + ', Pune', phone: r.phone || '', instr: r.instr_id, done: 0, total: 20, ready: 0, skills: SKILL_NAMES.map((n) => [n, 0]), women: !!r.woman_only, test: null, stage: 'wait', prev: null, reassigned: null, linked: false, notes: [], fromDb: true }));
+    const put = (x, y) => Object.assign(y, { date: x.day, start: x.start_min, dur: x.dur, instr: x.instr_id, car: x.vehicle_id, learner: x.learner_id, status: dbStatus(x), noteDone: !!x.note, text: x.note || '', stars: x.stars || 0, attend: dbStatus(x) === 'noshow' ? 'noshow' : (x.note ? 'present' : undefined), fromDb: true, sig: sig(x) });
+    addL.forEach((x) => { const y = { id: x.id }; put(x, y); s.lessons.push(y); });
+    chg.forEach((x) => put(x, s.lessons.find((z) => z.id === x.id)));
+    // each learner's progress and notes come from their finished lessons
+    s.learners.filter((r) => r.fromDb).forEach((r) => {
+      const dn = s.lessons.filter((z) => z.learner === r.id && (z.status === 'done' || z.status === 'noshow')).sort((a, b) => (a.date + a.start < b.date + b.start ? -1 : 1));
+      const good = dn.filter((z) => z.status === 'done' && z.stars);
+      const avg = good.length ? good.reduce((t, z) => t + z.stars, 0) / good.length : 0;
+      r.done = dn.length; r.ready = Math.min(100, Math.round(avg * 20 * Math.min(1, good.length / 10)));
+      r.skills = SKILL_NAMES.map((n) => [n, r.ready]);
+      r.notes = dn.filter((z) => z.text).map((z, i) => ({ id: z.id + 'n', no: i + 1, date: z.date, instr: z.instr, text: z.text, stars: z.stars || 3 })).reverse();
+    });
   });
+}
+
+/* the instructor saves a lesson as done or no-show, with a note and stars */
+export async function pushLessonDone(id, noshow, note, stars) {
+  try {
+    const row = noshow ? { status: 'late', note: 'No-show. ' + (note || ''), stars: null } : { status: 'done', note: note || 'Lesson completed.', stars };
+    const { error } = await sb.from('lessons').update(row).eq('id', id); if (error) warn('lesson note', error);
+  } catch (e) { warn('lesson note', e); }
 }
 
 /* ---------------- OFFICE and OWNER: pull ---------------- */
@@ -87,14 +111,14 @@ async function pullAdmin() {
       });
     }
 
-    mergeSchoolLessons(lessons);
+    mergeSchoolLessons(lessons, learners);
   } catch (e) { warn('pullAdmin', e); }
 }
 export const startAdminSync = () => every(6000, pullAdmin);
 
 /* ---------------- INSTRUCTOR: pull my lessons ---------------- */
 async function pullInstructor() {
-  try { const { data, error } = await sb.from('lessons').select('*'); if (!error && data) mergeSchoolLessons(data); } catch (e) { warn('pullInstructor', e); }
+  try { const [a, b] = await Promise.all([sb.from('lessons').select('*'), sb.from('learners').select('*')]); if (!a.error && a.data) mergeSchoolLessons(a.data, b.data || []); } catch (e) { warn('pullInstructor', e); }
 }
 export const startInstructorSync = () => every(7000, pullInstructor);
 
@@ -116,9 +140,9 @@ async function pullLearner() {
     const paidSum = pays.reduce((t, p) => t + p.amount, 0), dueAmt = Math.max(0, (l.fee || 0) - paidSum);
     const invoices = pays.slice().sort((x, y) => (x.paid_on < y.paid_on ? -1 : 1)).map((p) => ({ id: p.invoice_id || p.id, date: p.paid_on, ...split(p.amount), amount: p.amount, status: 'paid', method: p.method, kind: 'course', desc: p.descr || 'Payment', paidOn: p.paid_on }));
     if (dueAmt > 0) invoices.push({ id: 'DUE-' + me.id, date: TODAY, ...split(dueAmt), amount: dueAmt, status: 'due', kind: 'course', desc: `${cname}, balance (due before test)` });
-    const mapL = (x) => ({ id: x.id, no: null, date: x.day, start: x.start_min, dur: x.dur, instr: x.instr_id, car: x.vehicle_id, pickup: '', status: x.status, deducted: true });
+    const mapL = (x, i) => ({ id: x.id, no: null, date: x.day, start: x.start_min, dur: x.dur, instr: x.instr_id, car: x.vehicle_id, pickup: '', status: x.status, deducted: true, note: x.note && !/^No-show/i.test(x.note) ? x.note : undefined, stars: x.stars || undefined, attend: /^No-show/i.test(x.note || '') ? 'noshow' : (x.status === 'done' ? 'present' : undefined) });
     const st = LS.get(), init = st.realFor !== me.id;
-    const sig = JSON.stringify([l.name, l.fee, l.course_id, l.instr_id, invoices.map((i) => i.id + i.amount + i.status), lessons.map((x) => x.id + x.status + x.day + x.start_min), notifs.map((n) => n.id)]);
+    const sig = JSON.stringify([l.name, l.fee, l.course_id, l.instr_id, lessons.map((x) => x.note + x.stars), invoices.map((i) => i.id + i.amount + i.status), lessons.map((x) => x.id + x.status + x.day + x.start_min), notifs.map((n) => n.id)]);
     if (!init && st.syncSig === sig) return;
     LS.set((s) => {
       if (init) {      // first visit of a real learner: an empty account, not the demo learner's history
@@ -132,6 +156,9 @@ async function pullLearner() {
       // lessons: database wins for ones it knows; keep any not yet saved
       const known = new Map(lessons.map((x) => [x.id, x]));
       s.lessons = s.lessons.filter((x) => !known.has(x.id)).concat(lessons.map(mapL));
+      s.lessons.filter((x) => x.status === 'done').sort((a, b) => (a.date + a.start < b.date + b.start ? -1 : 1)).forEach((x, i) => { x.no = i + 1; });
+      const rated = s.lessons.filter((x) => x.status === 'done' && x.stars);
+      if (rated.length) { const avg = rated.reduce((t, x) => t + x.stars, 0) / rated.length, lvl = Math.min(100, Math.round(avg * 20 * Math.min(1, rated.length / 10))); s.skills = s.skills.map(([n]) => [n, lvl]); s.ready = lvl; }
       s.left = Math.max(0, total - s.lessons.filter((x) => x.status !== 'cancelled' && x.status !== 'refunded').length);
       s.invoices = invoices.concat(s.invoices.filter((i) => i.kind === 'extra'));
       const haveN = new Set(s.notifications.map((n) => n.id));
