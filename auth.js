@@ -210,10 +210,12 @@ const friendly = (err) => {
   const m = (err && err.message || '').toLowerCase();
   if (m.includes('invalid login')) return 'Wrong email or password. Try again.';
   if (m.includes('already') && m.includes('registered')) return 'This email already has an account. Log in instead.';
+  if (m.includes('database error')) return 'The server could not create your profile. Please tell the school office.';
   if (m.includes('rate limit') || m.includes('too many')) return 'Too many tries. Please wait a minute and try again.';
   if (m.includes('password') && m.includes('characters')) return 'Use a longer password (8+ characters).';
   if (m.includes('failed to fetch') || m.includes('network')) return 'No internet connection. Check it and try again.';
-  return 'Something went wrong. Please try again.';
+  console.error('[FirstGear auth]', err);
+  return err && err.message ? `Could not complete this: ${err.message}` : 'Something went wrong. Please try again.';
 };
 /* red banner on the login card, with an optional action button */
 let alertAct = null;
