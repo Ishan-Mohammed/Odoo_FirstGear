@@ -1,4 +1,5 @@
 /* Front Office shell: guard, sidebar, quick actions, search, bell, demo controls, login arrival. */
+import { hardSignOut } from '../../supabase.js';
 import * as A from '../aapi.js';
 import * as D from '../adata.js';
 import * as AR from '../arules.js';
@@ -109,7 +110,7 @@ function boot() {
     $('#dFail', s.el).addEventListener('change', (e) => { A.setFail(e.target.checked); toast(e.target.checked ? 'Network errors on. Open a screen to see Retry' : 'Network errors off', 'info'); });
   }
   $('#demoBtn').addEventListener('click', openDemo); $('#demoBtn2').addEventListener('click', openDemo);
-  $('#outBtn').addEventListener('click', () => { localStorage.removeItem('fg_session'); sessionStorage.removeItem('fg_aseen'); location.replace('index.html'); });
+  $('#outBtn').addEventListener('click', () => { hardSignOut(); sessionStorage.removeItem('fg_aseen'); location.replace('index.html'); });
 
   /* login: traffic light red, amber, green "Go!", then a car drives across and reveals the dashboard */
   async function play() {

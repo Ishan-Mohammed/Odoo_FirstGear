@@ -1,3 +1,4 @@
+import { sb } from './supabase.js';
 /* FirstGear header + login / signup / forgot-password card (UI only: no backend yet).
  *  - Header button smooth-scrolls to #courses
  *  - Login button opens the card; Esc / X / click outside closes; focus is trapped and returns to Login
@@ -111,12 +112,12 @@ function setRole(r) {
   $('signupBlock').hidden = !learner;       // instructors and admins cannot self-register
   $('instrNote').hidden = r !== 'instructor';
   $('adminNote').hidden = !admin;
-  $('toForgot').hidden = admin;
-  $('qfill').hidden = r !== 'instructor';
-  $('qfillA').hidden = !admin;
-  document.querySelector('label[for="li-id"]').textContent = admin ? 'Username' : 'Phone number or email';
-  $('li-id').inputMode = admin ? 'text' : 'email';
-  $('li-id').placeholder = learner ? '98765 43210 or you@email.com' : admin ? 'Officepep or Owner' : 'ramesh@firstgear.demo or just ramesh';
+  $('toForgot').hidden = false;
+  $('qfill').hidden = true;
+  $('qfillA').hidden = true;
+  document.querySelector('label[for="li-id"]').textContent = 'Email';
+  $('li-id').inputMode = 'email';
+  $('li-id').placeholder = learner ? 'you@email.com' : admin ? 'Your staff email' : 'Your instructor email';
 }
 seg.addEventListener('click', (e) => { const b = e.target.closest('.seg__btn'); if (b) setRole(b.dataset.role); });
 
@@ -196,62 +197,61 @@ function enterApp(sess, title, text, page = 'learner.html') {
   done(title, text, () => { location.href = page; });
 }
 
-/* ---------- instructor quick-fill chips: fill the ID and the password ---------- */
-$('qfill').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-q]'); if (!b) return;
-  loginForm.elements.id.value = b.dataset.q; loginForm.elements.pw.value = DEMO_PW;
-  setErr(loginForm, 'id', ''); setErr(loginForm, 'pw', ''); loginForm.elements.pw.focus();
-});
-
-/* ---------- admin quick-fill chips: username and password 1234 ---------- */
-$('qfillA').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-a]'); if (!b) return;
-  loginForm.elements.id.value = b.dataset.a; loginForm.elements.pw.value = ADMIN_PW;
-  setErr(loginForm, 'id', ''); setErr(loginForm, 'pw', ''); loginForm.elements.pw.focus();
-});
-
 /* ---------- login ---------- */
 const loginForm = $('loginForm');
-const INSTRUCTORS = [   // demo only. The real backend checks the school's records.
-  { id: 'ramesh', email: 'ramesh@firstgear.demo', name: 'Ramesh Jadhav' }, { id: 'sunita', email: 'sunita@firstgear.demo', name: 'Sunita Pawar' },
-  { id: 'anil', email: 'anil@firstgear.demo', name: 'Anil Gaikwad' }, { id: 'meera', email: 'meera@firstgear.demo', name: 'Meera Kulkarni' },
-];
-const DEMO_PW = '12345';
-const ADMINS = [{ id: 'officepep', name: 'Office team', kind: 'office', page: 'office.html' }, { id: 'owner', name: 'Owner', kind: 'owner', page: 'owner.html' }];   // demo only
-const ADMIN_PW = '1234';
-const findInstructor = (v) => { const k = v.trim().toLowerCase(); return INSTRUCTORS.find((i) => i.id === k || i.email === k); };
 const loginRules = {
-  id: (f) => (role === 'admin' ? (f.elements.id.value.trim() ? '' : 'Enter your username.') : role === 'instructor' ? (f.elements.id.value.trim() ? '' : 'Enter your instructor ID.') : V.idOrPhone(f.elements.id.value)),
+  id: (f) => V.email(f.elements.id.value),
   pw: (f) => (f.elements.pw.value ? '' : 'Enter your password.'),
 };
 liveValidate(loginForm, loginRules);
-loginForm.addEventListener('submit', (e) => {
+
+/* turn "something went wrong" into a sentence a person understands */
+const friendly = (err) => {
+  const m = (err && err.message || '').toLowerCase();
+  if (m.includes('invalid login')) return 'Wrong email or password. Try again.';
+  if (m.includes('already') && m.includes('registered')) return 'This email already has an account. Log in instead.';
+  if (m.includes('rate limit') || m.includes('too many')) return 'Too many tries. Please wait a minute and try again.';
+  if (m.includes('password') && m.includes('characters')) return 'Use a longer password (8+ characters).';
+  if (m.includes('failed to fetch') || m.includes('network')) return 'No internet connection. Check it and try again.';
+  return 'Something went wrong. Please try again.';
+};
+const shake = () => { card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); };
+function setBusy(form, on) { const b = form.querySelector('button[type=submit]'); if (b) { b.disabled = on; b.classList.toggle('is-busy', on); } }
+
+loginForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   const bad = runRules(loginForm, loginRules); if (bad) return focusField(loginForm, bad);
-  if (role === 'admin') {
-    const who = ADMINS.find((x) => x.id === loginForm.elements.id.value.trim().toLowerCase());
-    if (!who) { setErr(loginForm, 'id', 'No admin account found.'); return focusField(loginForm, 'id'); }
-    if (loginForm.elements.pw.value !== ADMIN_PW) { setErr(loginForm, 'pw', 'Wrong password. Try again.'); card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); return focusField(loginForm, 'pw'); }
-    return enterApp({ role: 'admin', kind: who.kind, id: who.id, name: who.name }, 'Logged in', who.kind === 'owner' ? 'Welcome, Owner!' : 'Welcome to the Front Office!', who.page);
-  }
-  if (role === 'instructor') {
-    const who = findInstructor(loginForm.elements.id.value);
-    if (!who) { setErr(loginForm, 'id', 'No instructor account found. Instructor accounts are created by the school office.'); return focusField(loginForm, 'id'); }
-    if (loginForm.elements.pw.value !== DEMO_PW) { setErr(loginForm, 'pw', 'Wrong password. Try again.'); card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); return focusField(loginForm, 'pw'); }
-    return enterApp({ role: 'instructor', id: who.id, name: who.name }, 'Logged in', `Welcome back, ${who.name.split(' ')[0]}!`, 'instructor.html');
-  }
-  // TODO: call the real login API with { role, id, pw, remember }
-  enterApp({ role, name: 'Aarav Deshmukh', signup: false }, 'Logged in', `Welcome back! Signed in as ${role}.`);
+  setBusy(loginForm, true);
+  try {
+    const { data, error } = await sb.auth.signInWithPassword({ email: val(loginForm, 'id').toLowerCase(), password: loginForm.elements.pw.value });
+    if (error) { setErr(loginForm, 'pw', friendly(error)); shake(); return focusField(loginForm, 'pw'); }
+    const { data: prof, error: pe } = await sb.from('profiles').select('role,name,ref_id').eq('id', data.user.id).maybeSingle();
+    if (pe || !prof) { await sb.auth.signOut({ scope: 'local' }); setErr(loginForm, 'id', 'This account has no profile yet. Please contact the school.'); return focusField(loginForm, 'id'); }
+    const tab = role === 'admin' ? ['office', 'owner'] : [role];
+    if (!tab.includes(prof.role)) {
+      await sb.auth.signOut({ scope: 'local' });
+      const label = { learner: 'Learner', instructor: 'Instructor', office: 'Admin', owner: 'Admin' }[prof.role];
+      setErr(loginForm, 'id', `This is a ${label} account. Use the ${label} tab.`); shake(); return focusField(loginForm, 'id');
+    }
+    const first = (prof.name || '').split(' ')[0] || 'there';
+    if (prof.role === 'office' || prof.role === 'owner') {
+      return enterApp({ role: 'admin', kind: prof.role, id: prof.ref_id || prof.role, name: prof.name }, 'Logged in', prof.role === 'owner' ? 'Welcome, Owner!' : 'Welcome to the Front Office!', prof.role === 'owner' ? 'owner.html' : 'office.html');
+    }
+    if (prof.role === 'instructor') return enterApp({ role: 'instructor', id: prof.ref_id, name: prof.name }, 'Logged in', `Welcome back, ${first}!`, 'instructor.html');
+    return enterApp({ role: 'learner', id: prof.ref_id, name: prof.name, signup: false }, 'Logged in', `Welcome back, ${first}!`);
+  } catch (err) { setErr(loginForm, 'pw', friendly(err)); shake(); } finally { setBusy(loginForm, false); }
 });
 
 /* ---------- forgot password ---------- */
 const forgotForm = $('forgotForm');
-const forgotRules = { id: (f) => V.idOrPhone(f.elements.id.value) };
+const forgotRules = { id: (f) => V.email(f.elements.id.value) };
 liveValidate(forgotForm, forgotRules);
-forgotForm.addEventListener('submit', (e) => {
+forgotForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   const bad = runRules(forgotForm, forgotRules); if (bad) return focusField(forgotForm, bad);
-  // TODO: call the real "send reset link" API
+  setBusy(forgotForm, true);
+  try { await sb.auth.resetPasswordForEmail(val(forgotForm, 'id').toLowerCase(), { redirectTo: location.origin + '/index.html' }); } catch (err) { /* same message either way, so nobody can probe which emails exist */ }
+  setBusy(forgotForm, false);
   done('Check your inbox', 'If an account exists, a reset link is on its way.');
 });
 
@@ -308,11 +308,22 @@ const signupRules = {
   terms: (f) => (f.elements.terms.checked ? '' : 'Please accept to continue.'),
 };
 liveValidate(su, signupRules);
-su.addEventListener('submit', (e) => {
+su.addEventListener('submit', async (e) => {
   e.preventDefault();
   const bad = runRules(su, signupRules); if (bad) return focusField(su, bad);
-  // TODO: POST to the signup API. Role is always "learner". Payload = Object.fromEntries(new FormData(su))
-  enterApp({ role: 'learner', name: val(su, 'name'), signup: true }, 'Account created', 'Welcome to FirstGear! You are in as a learner.');
+  setBusy(su, true);
+  try {
+    const f = (n) => (su.elements[n] ? val(su, n) : '');
+    const { data, error } = await sb.auth.signUp({
+      email: f('email').toLowerCase(), password: su.elements.pw.value,
+      options: { data: { name: f('name'), phone: f('phone'), dob: f('dob'), vehicle: f('veh'), course: f('course'), address: `${f('addr')}, ${f('city')} ${f('pin')}`, ll_no: f('llno'), guardian: f('gname'), guardian_phone: f('gphone') } },
+    });
+    if (error) { setErr(su, 'email', friendly(error)); shake(); return focusField(su, 'email'); }
+    if (data.user && data.user.identities && data.user.identities.length === 0) { setErr(su, 'email', 'This email already has an account. Log in instead.'); shake(); return focusField(su, 'email'); }
+    if (!data.session) return done('Check your email', 'We sent a confirmation link. Open it, then log in.');
+    const { data: prof } = await sb.from('profiles').select('name,ref_id').eq('id', data.user.id).maybeSingle();
+    enterApp({ role: 'learner', id: prof && prof.ref_id, name: (prof && prof.name) || f('name'), signup: true }, 'Account created', 'Welcome to FirstGear! You are in as a learner.');
+  } catch (err) { setErr(su, 'email', friendly(err)); shake(); } finally { setBusy(su, false); }
 });
 syncSignup();
 
@@ -333,10 +344,17 @@ const contactRules = {
   msg: (f) => (val(f, 'msg').length >= 10 ? '' : 'Write at least a short sentence (10+ characters).'),
 };
 liveValidate(cf, contactRules);
-cf.addEventListener('submit', (e) => {
+cf.addEventListener('submit', async (e) => {
   e.preventDefault();
   const bad = runRules(cf, contactRules); if (bad) return focusField(cf, bad);
-  // TODO: POST { name, id, msg } to the contact API
+  const contact = val(cf, 'id'), isMail = contact.includes('@');
+  setBusy(cf, true);
+  const { error } = await sb.from('enquiries').insert({
+    name: val(cf, 'name'), phone: isMail ? '' : contact,
+    notes: (isMail ? `Email: ${contact}. ` : '') + val(cf, 'msg'), source: 'website', col: 'new',
+  });
+  setBusy(cf, false);
+  if (error) { console.warn('contact insert', error); setErr(cf, 'msg', 'Could not send right now. Please try again.'); return; }
   cf.reset(); $('contactOk').hidden = false; setTimeout(() => { $('contactOk').hidden = true; }, 6000);
 });
 

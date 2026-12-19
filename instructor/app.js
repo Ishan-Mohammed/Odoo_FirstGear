@@ -1,6 +1,7 @@
 /* Instructor area shell: guard, router, nav, arrival animation, bell, Demo controls. */
 import * as A from './iapi.js';
 import * as S from './data.js';
+import { hardSignOut } from '../supabase.js';
 import { ic, esc, $, $$, sheet, toast, animate, tilt, skeleton, stateBox, carSvg, reduce, initials } from '../learner/ui.js';
 import today from './screens/today.js';
 import schedule from './screens/schedule.js';
@@ -18,7 +19,7 @@ else boot();
 
 function boot() {
   const iid = sess.id;
-  if (!S.get().instrs[iid]) { localStorage.removeItem('fg_session'); location.replace('index.html#login'); return; }
+  if (!S.get().instrs[iid]) { hardSignOut(); location.replace('index.html#login'); return; }
   const arrive = sessionStorage.getItem('fg_arrive'); sessionStorage.removeItem('fg_arrive');
   const NAV = [['today', 'Today', 'home'], ['schedule', 'Schedule', 'book'], ['learners', 'Learners', 'profile'], ['vehicle', 'Vehicle', 'car'], ['pay', 'Pay', 'bills'], ['profile', 'Profile', 'gear']];
   const logo = `<a class="logo" href="index.html" aria-label="FirstGear website"><span class="logo__mark" aria-hidden="true">1</span><span class="logo__name">First<b>Gear</b></span></a>`;

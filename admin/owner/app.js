@@ -1,4 +1,5 @@
 /* Owner shell: top nav, period toggle, share report, gauge-boot login, and the staff "Access restricted" page. */
+import { hardSignOut } from '../../supabase.js';
 import * as A from '../aapi.js';
 import * as D from '../adata.js';
 import { ic, esc, $, $$, sheet, toast, reduce, stateBox, startRouter, bindSeg, seg } from '../ashared.js';
@@ -50,7 +51,7 @@ function boot() {
   bindSeg(root, 'period', (v) => { setPeriod(v); show({ later: true }); });
   $('#pdfBtn').addEventListener('click', () => { try { downloadReport(period()); toast('Report saved as PDF to your downloads', 'ok'); } catch (e) { toast('Could not make the PDF. Try again.', 'bad'); } });
   $('#shareBtn').addEventListener('click', () => openShare(sheet));
-  $('#outBtn').addEventListener('click', () => { localStorage.removeItem('fg_session'); sessionStorage.removeItem('fg_aseen'); location.replace('index.html'); });
+  $('#outBtn').addEventListener('click', () => { hardSignOut(); sessionStorage.removeItem('fg_aseen'); location.replace('index.html'); });
   D.subscribe(() => { /* numbers are read fresh on each render */ });
 
   /* login: a gauge boots, the needle sweeps full and settles on "ready", then the dashboard rises in */
