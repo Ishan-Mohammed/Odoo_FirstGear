@@ -4,6 +4,7 @@ import * as AR from '../arules.js';
 import { OWNER } from '../adata.js';
 import { ic, esc, $, $$, toast, bdg, av, inr, kpi, table, tabs, hbars, donut, lineChart, funnel, vbars, gauge, csv, stateBox, readyBadge, licBadge, iname } from '../ashared.js';
 import { period, LABEL, SHORT } from './state.js';
+import { downloadReport } from './report.js';
 
 const hero = (o, title, sub, num = true) => `<section class="ohero rise"><div><p class="ohero__k">${esc(LABEL[o.period])} · Sun 20 Dec 2026</p><h1>${title}</h1><p class="ohero__s">${sub}</p></div>
   ${num ? `<div class="ohero__n"><small>Income ${esc(SHORT[o.period])}</small><b data-count="${o.income}" data-fmt="inr">${inr(o.income)}</b></div>` : ''}</section>`;
@@ -149,5 +150,5 @@ export function openShare(sheet) {
     <div class="sheet__btns"><button class="btn btn--ghost" id="shWa">${ic.wa || ic.chat} Send on WhatsApp</button><button class="btn btn--primary" id="shPdf">${ic.download} Download PDF</button></div>` });
   $('#shCopy', s.el).addEventListener('click', async () => { try { await navigator.clipboard.writeText('https://' + link); } catch (e) { /* clipboard may be blocked */ } toast('Link copied', 'ok'); });
   $('#shWa', s.el).addEventListener('click', () => { toast('Opening WhatsApp with the report link', 'info'); s.close(); });
-  $('#shPdf', s.el).addEventListener('click', () => { toast('Report PDF downloaded', 'ok'); s.close(); });
+  $('#shPdf', s.el).addEventListener('click', () => { try { downloadReport(o.period); toast('Report saved as PDF to your downloads', 'ok'); } catch (e) { toast('Could not make the PDF. Try again.', 'bad'); } s.close(); });
 }
