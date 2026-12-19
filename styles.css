@@ -359,11 +359,12 @@ html { scroll-behavior: smooth; }
 .auth__x:hover { color: #fff; background: rgba(255, 255, 255, 0.07); }
 .auth__x svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 
-.seg { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; margin-bottom: 18px; border-radius: 14px; background: rgba(255, 255, 255, 0.06); }
-.seg__pill { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 10px; background: var(--login-bg); transition: transform 0.25s ease; }
-.seg[data-role="instructor"] .seg__pill { transform: translateX(100%); }
+.seg { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); padding: 4px; margin-bottom: 18px; border-radius: 14px; background: rgba(255, 255, 255, 0.06); }
+.seg__pill { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(33.333% - 2.7px); border-radius: 10px; background: var(--login-bg); transition: transform 0.25s ease; }
+.seg[data-role="instructor"] .seg__pill { transform: translateX(100%); } .seg[data-role="admin"] .seg__pill { transform: translateX(200%); }
 .seg__btn { position: relative; height: 44px; border: 0; background: none; cursor: pointer; font: 600 16px/1 var(--display); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); transition: color 0.25s; }
 .seg__btn.is-on { color: #120a05; }
+@media (max-width: 480px) { .seg__btn { font-size: 14px; letter-spacing: 0.03em; } }
 
 .field { display: block; margin-bottom: 14px; }
 .opts legend { display: block; margin-bottom: 6px; font-size: 0.82rem; color: var(--muted); }

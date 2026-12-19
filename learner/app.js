@@ -20,6 +20,7 @@ const sess = session.get();
 /* ---------- guard: only a logged-in learner gets in ---------- */
 if (!sess) { location.replace('index.html#login'); }
 else if (sess.role === 'instructor') location.replace('instructor.html');
+else if (sess.role === 'admin') location.replace(sess.kind === 'owner' ? 'owner.html' : 'office.html');
 else if (sess.role !== 'learner') comingSoon();
 else boot();
 

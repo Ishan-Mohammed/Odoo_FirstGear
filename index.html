@@ -326,10 +326,15 @@
           <span class="seg__pill" aria-hidden="true"></span>
           <button class="seg__btn is-on" type="button" role="tab" aria-selected="true" data-role="learner">Learner</button>
           <button class="seg__btn" type="button" role="tab" aria-selected="false" data-role="instructor">Instructor</button>
+          <button class="seg__btn" type="button" role="tab" aria-selected="false" data-role="admin">Admin</button>
         </div>
         <div class="qfill" id="qfill" hidden>
           <small>Quick fill</small>
           <button type="button" data-q="ramesh">Ramesh Jadhav</button><button type="button" data-q="sunita">Sunita Pawar</button><button type="button" data-q="anil">Anil Gaikwad</button><button type="button" data-q="meera">Meera Kulkarni</button>
+        </div>
+        <div class="qfill" id="qfillA" hidden>
+          <small>Quick fill</small>
+          <button type="button" data-a="officepep">Officepep</button><button type="button" data-a="owner">Owner</button>
         </div>
         <form id="loginForm" novalidate>
           <div class="field" data-f="id">
@@ -357,6 +362,7 @@
           <p class="auth__note">New to FirstGear? Start with a free trial lesson.</p>
         </div>
         <p class="auth__note" id="instrNote" hidden>Instructor accounts are created by the school office.</p>
+        <p class="auth__note" id="adminNote" hidden>Admin accounts are created by the school.</p>
       </section>
 
       <!-- FORGOT face -->

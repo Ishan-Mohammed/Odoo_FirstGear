@@ -107,11 +107,16 @@ function setRole(r) {
   seg.querySelectorAll('.seg__btn').forEach((b) => {
     const on = b.dataset.role === r; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', String(on));
   });
-  const learner = r === 'learner';
-  $('signupBlock').hidden = !learner;       // instructors cannot self-register
-  $('instrNote').hidden = learner;
-  $('qfill').hidden = learner;
-  $('li-id').placeholder = learner ? '98765 43210 or you@email.com' : 'ramesh@firstgear.demo or just ramesh';
+  const learner = r === 'learner', admin = r === 'admin';
+  $('signupBlock').hidden = !learner;       // instructors and admins cannot self-register
+  $('instrNote').hidden = r !== 'instructor';
+  $('adminNote').hidden = !admin;
+  $('toForgot').hidden = admin;
+  $('qfill').hidden = r !== 'instructor';
+  $('qfillA').hidden = !admin;
+  document.querySelector('label[for="li-id"]').textContent = admin ? 'Username' : 'Phone number or email';
+  $('li-id').inputMode = admin ? 'text' : 'email';
+  $('li-id').placeholder = learner ? '98765 43210 or you@email.com' : admin ? 'Officepep or Owner' : 'ramesh@firstgear.demo or just ramesh';
 }
 seg.addEventListener('click', (e) => { const b = e.target.closest('.seg__btn'); if (b) setRole(b.dataset.role); });
 
@@ -198,6 +203,13 @@ $('qfill').addEventListener('click', (e) => {
   setErr(loginForm, 'id', ''); setErr(loginForm, 'pw', ''); loginForm.elements.pw.focus();
 });
 
+/* ---------- admin quick-fill chips: username and password 1234 ---------- */
+$('qfillA').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  loginForm.elements.id.value = b.dataset.a; loginForm.elements.pw.value = ADMIN_PW;
+  setErr(loginForm, 'id', ''); setErr(loginForm, 'pw', ''); loginForm.elements.pw.focus();
+});
+
 /* ---------- login ---------- */
 const loginForm = $('loginForm');
 const INSTRUCTORS = [   // demo only. The real backend checks the school's records.
@@ -205,15 +217,23 @@ const INSTRUCTORS = [   // demo only. The real backend checks the school's recor
   { id: 'anil', email: 'anil@firstgear.demo', name: 'Anil Gaikwad' }, { id: 'meera', email: 'meera@firstgear.demo', name: 'Meera Kulkarni' },
 ];
 const DEMO_PW = '12345';
+const ADMINS = [{ id: 'officepep', name: 'Office team', kind: 'office', page: 'office.html' }, { id: 'owner', name: 'Owner', kind: 'owner', page: 'owner.html' }];   // demo only
+const ADMIN_PW = '1234';
 const findInstructor = (v) => { const k = v.trim().toLowerCase(); return INSTRUCTORS.find((i) => i.id === k || i.email === k); };
 const loginRules = {
-  id: (f) => (role === 'instructor' ? (f.elements.id.value.trim() ? '' : 'Enter your instructor ID.') : V.idOrPhone(f.elements.id.value)),
+  id: (f) => (role === 'admin' ? (f.elements.id.value.trim() ? '' : 'Enter your username.') : role === 'instructor' ? (f.elements.id.value.trim() ? '' : 'Enter your instructor ID.') : V.idOrPhone(f.elements.id.value)),
   pw: (f) => (f.elements.pw.value ? '' : 'Enter your password.'),
 };
 liveValidate(loginForm, loginRules);
 loginForm.addEventListener('submit', (e) => {
   e.preventDefault();
   const bad = runRules(loginForm, loginRules); if (bad) return focusField(loginForm, bad);
+  if (role === 'admin') {
+    const who = ADMINS.find((x) => x.id === loginForm.elements.id.value.trim().toLowerCase());
+    if (!who) { setErr(loginForm, 'id', 'No admin account found.'); return focusField(loginForm, 'id'); }
+    if (loginForm.elements.pw.value !== ADMIN_PW) { setErr(loginForm, 'pw', 'Wrong password. Try again.'); card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); return focusField(loginForm, 'pw'); }
+    return enterApp({ role: 'admin', kind: who.kind, id: who.id, name: who.name }, 'Logged in', who.kind === 'owner' ? 'Welcome, Owner!' : 'Welcome to the Front Office!', who.page);
+  }
   if (role === 'instructor') {
     const who = findInstructor(loginForm.elements.id.value);
     if (!who) { setErr(loginForm, 'id', 'No instructor account found. Instructor accounts are created by the school office.'); return focusField(loginForm, 'id'); }

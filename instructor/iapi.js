@@ -238,3 +238,43 @@ export function demo(kind, iid) {
 }
 export function resetAll() { S.reset(); LS.reset(); }
 export const learnerPings = () => S.get().pings;
+
+/* ---------- Office: a car breaks down, whoever reports it. Same rule 7 as reportProblem, but keyed by car. ---------- */
+export const notifyInstr = (iid, text) => S.set((st) => ping(st, iid, text));
+export const notifyAarav = aaravPing;
+export function breakCar(carId, kind, note, by = 'The office') {
+  guard(); const car0 = S.get().cars[carId];
+  if (!car0) return { ok: false, msg: 'No lessons are planned on that car.', none: true };
+  if (car0.status !== 'ok') return { ok: false, msg: `${car0.name} is already off road.` };
+  const remaining = allLessons().filter((l) => l.car === carId && l.date === TODAY && l.status === 'upcoming' && l.start >= NOW).sort(sortL);
+  S.set((st) => { st.cars[carId].status = 'off'; st.cars[carId].problem = kind + (note ? ': ' + note : ''); });
+  const cars = S.get().cars; const res = [];
+  remaining.forEach((l) => {
+    const car = R.pickCar(l, allLessons().filter((x) => x.id !== l.id), cars);
+    res.push({ lesson: l, car });
+    if (l.src) LS.set((s) => { const x = s.lessons.find((y) => y.id === l.src); if (car) { x.car = car; x.carPending = false; } else x.carPending = true; });
+    else S.set((st) => { const x = st.lessons.find((y) => y.id === l.id); if (car) { x.car = car; x.carWait = false; } else x.carWait = true; });
+  });
+  const ok = res.filter((r) => r.car), wait = res.filter((r) => !r.car);
+  S.set((st) => {
+    [...new Set(remaining.map((l) => l.instr))].forEach((iid) => ping(st, iid, `${by} marked ${car0.name} off road: ${kind}. Your lessons were moved or are waiting for a car.`));
+    ok.forEach(({ lesson, car }) => st.pings.unshift({ learner: lesson.learner, text: `Your car changed to ${st.cars[car].name}`, when: 'Just now' }));
+  });
+  ok.filter((r) => r.lesson.src).forEach((r) => aaravPing(`Your car for ${LR.fmtMin(r.lesson.start)} today changed to ${cars[r.car].name}`));
+  wait.filter((r) => r.lesson.src).forEach(() => aaravPing('Your car for today is being assigned by the office. We will tell you as soon as it is ready.'));
+  const to = {}; ok.forEach((r) => { to[r.car] = (to[r.car] || 0) + 1; });
+  const top = Object.keys(to).sort((a, b) => to[b] - to[a])[0];
+  return { ok: true, remaining: remaining.length, moved: ok.length, waiting: wait.length, carNames: [...new Set(ok.map((r) => cars[r.car].name))].join(' and '), topCar: top ? cars[top].name : '', carId, learnersMoved: ok.length };
+}
+export function restoreCar(carId) {
+  guard(); const c = S.get().cars[carId]; if (!c) return { ok: true };
+  S.set((st) => { st.cars[carId].status = 'ok'; delete st.cars[carId].problem; });
+  let fixed = 0;
+  allLessons().filter((l) => l.carWait).forEach((l) => {
+    const car = R.pickCar(l, allLessons().filter((x) => x.id !== l.id), S.get().cars); if (!car) return;
+    fixed++;
+    if (l.src) LS.set((s) => { const x = s.lessons.find((y) => y.id === l.src); x.car = car; x.carPending = false; });
+    else S.set((st) => { const x = st.lessons.find((y) => y.id === l.id); x.car = car; x.carWait = false; });
+  });
+  return { ok: true, fixed };
+}
