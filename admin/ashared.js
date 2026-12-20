@@ -22,8 +22,8 @@ Object.assign(ic, {
   scooter: P('<circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M6 17h5l3-9h3M14 8h-3"/>'), dots: P('<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>'),
   office: P('<path d="M4 21V6l8-3 8 3v15M9 21v-5h6v5M8 9h2M14 9h2M8 13h2M14 13h2"/>'), gauge: P('<path d="M4 17a8 8 0 1 1 16 0"/><path d="M12 17l4-6"/>'), shield: P('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>'),
 });
-export const SRC_ICON = { call: 'call', 'walk-in': 'walk', whatsapp: 'wa' };
-export const SRC_LABEL = { call: 'Call', 'walk-in': 'Walk-in', whatsapp: 'WhatsApp' };
+export const SRC_ICON = { call: 'call', 'walk-in': 'walk', whatsapp: 'wa', website: 'chat' };
+export const SRC_LABEL = { call: 'Call', 'walk-in': 'Walk-in', whatsapp: 'WhatsApp', website: 'Website' };
 
 export const bdg = (text, kind = 'info', icon = 'info') => `<span class="badge badge--${kind}">${ic[icon] || ''}${esc(text)}</span>`;
 export const av = (name, cls = '') => `<span class="av ${cls}" aria-hidden="true">${esc(initials(name))}</span>`;

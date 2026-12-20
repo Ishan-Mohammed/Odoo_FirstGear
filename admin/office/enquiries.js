@@ -12,12 +12,27 @@ const timeOpts = (sel) => TIMES.map((m) => `<option value="${m}" ${m === sel ? '
 const areaOpts = (sel) => D.AREAS.map((a) => `<option ${a === sel ? 'selected' : ''}>${a}</option>`).join('');
 const nextDays = (n = 7) => Array.from({ length: n }, (_, i) => LR.addDays('2026-12-20', i + 1));
 
+/* Reply buttons: WhatsApp and mail open on the staff member's own device with the message already written. */
+const contactOf = (q) => {
+  const digits = String(q.phone || '').replace(/\D/g, '').replace(/^0+/, '');
+  const phone = digits.length === 10 ? '91' + digits : digits.length === 12 && digits.startsWith('91') ? digits : '';
+  const m = /Email:\s*([^\s,;]+@[^\s,;]+)/i.exec(q.notes || '') || (String(q.phone || '').includes('@') ? [0, String(q.phone).trim()] : null);
+  return { phone, email: m ? m[1].replace(/[.]+$/, '') : '' };
+};
+const replyText = (q) => `Hello ${String(q.name || '').split(' ')[0]}, this is FirstGear Driving School, Pune. Thank you for your message. `;
+const replyBtns = (q) => {
+  if (q.col === 'enrolled' || q.col === 'lost') return '';
+  const c = contactOf(q), out = [];
+  if (c.phone) out.push(`<a class="btn btn--ghost btn--sm" data-reply="${esc(q.id)}" target="_blank" rel="noopener" href="https://wa.me/${c.phone}?text=${encodeURIComponent(replyText(q))}" aria-label="Reply to ${esc(q.name)} on WhatsApp">${ic.wa}WhatsApp</a>`);
+  if (c.email) out.push(`<a class="btn btn--ghost btn--sm" data-reply="${esc(q.id)}" href="mailto:${esc(c.email)}?subject=${encodeURIComponent('FirstGear Driving School: your message')}&body=${encodeURIComponent(replyText(q))}" aria-label="Reply to ${esc(q.name)} by email">${ic.chat}Email</a>`);
+  return out.join('');
+};
 const card = (q) => `<article class="qcard rise" draggable="true" data-id="${esc(q.id)}" tabindex="0" aria-label="${esc(q.name)}, ${esc(q.col)}">
   <div class="qcard__h"><b>${esc(q.name)}</b><span class="src" title="${SRC_LABEL[q.source] || ''}">${ic[SRC_ICON[q.source] || 'call']}<i>${SRC_LABEL[q.source] || 'Call'}</i></span></div>
   <small class="muted">${esc(q.area)} · ${ic[q.vehicle === 'scooter' ? 'scooter' : 'car']}${q.vehicle === 'scooter' ? 'Scooter' : 'Car'}</small>
   <div class="qcard__t">${q.col === 'enrolled' && q.learner ? bdg('Enrolled', 'ok', 'check') : `<span class="badge badge--${q.ll ? 'ok' : 'warn'}">${ic[q.ll ? 'check' : 'info']}Has learner's licence? ${q.ll ? 'Yes' : 'No'}</span>`}${q.women ? bdg('Wants a woman instructor', 'info', 'woman') : ''}${q.trial ? bdg(`Trial ${LR.fmtDay(q.trial.date)} ${AR.t12(q.trial.start)}`, 'info', 'calendar') : ''}</div>
   ${q.notes ? `<p class="qcard__n">${esc(q.notes)}</p>` : ''}
-  <div class="qcard__f">${q.pendingEnrol ? `<a class="btn btn--primary btn--sm" href="#/enrol/${esc(q.id)}">Finish enrolment</a>` : q.learner ? `<a class="btn btn--ghost btn--sm" href="#/learners/${esc(q.learner)}">Open profile</a>` : q.col !== 'lost' ? `<button class="btn btn--ghost btn--sm" data-trial="${esc(q.id)}">${ic.calendar}${q.trial ? 'Change trial' : 'Book trial'}</button>` : ''}<button class="btn btn--ghost btn--sm" data-move="${esc(q.id)}" aria-label="Move ${esc(q.name)} to another column">Move to…</button></div></article>`;
+  <div class="qcard__f">${q.pendingEnrol ? `<a class="btn btn--primary btn--sm" href="#/enrol/${esc(q.id)}">Finish enrolment</a>` : q.learner ? `<a class="btn btn--ghost btn--sm" href="#/learners/${esc(q.learner)}">Open profile</a>` : q.col !== 'lost' ? `<button class="btn btn--ghost btn--sm" data-trial="${esc(q.id)}">${ic.calendar}${q.trial ? 'Change trial' : 'Book trial'}</button>` : ''}${replyBtns(q)}<button class="btn btn--ghost btn--sm" data-move="${esc(q.id)}" aria-label="Move ${esc(q.name)} to another column">Move to…</button></div></article>`;
 
 export const board = {
   title: 'Enquiries',
@@ -42,7 +57,8 @@ export const board = {
         bd.addEventListener('dragover', (e) => { const c = e.target.closest('.qcol'); if (c) { e.preventDefault(); $$('.qcol.over', bd).forEach((x) => x !== c && x.classList.remove('over')); c.classList.add('over'); } });
         bd.addEventListener('drop', (e) => { const c = e.target.closest('.qcol'); if (!c) return; e.preventDefault(); c.classList.remove('over'); const id = e.dataTransfer.getData('text/plain') || drag; if (id) move(id, c.dataset.col); });
         bd.addEventListener('click', (e) => {
-          const m = e.target.closest('[data-move]'), t = e.target.closest('[data-trial]');
+          const m = e.target.closest('[data-move]'), t = e.target.closest('[data-trial]'), rp = e.target.closest('[data-reply]');
+          if (rp) { const q0 = qs.find((x) => x.id === rp.dataset.reply); if (q0 && q0.col === 'new') setTimeout(() => move(q0.id, 'contacted'), 300); return; }   // the link itself opens WhatsApp or mail
           if (t) return openTrial(t.dataset.trial, ctx);
           if (m) { const id = m.dataset.move, q = qs.find((x) => x.id === id); const s = sheet({ title: `Move ${q.name} to…`, html: `<div class="scen">${COLS.map(([k, l]) => `<button class="btn ${k === q.col ? 'btn--primary' : 'btn--ghost'}" data-to="${k}" ${k === q.col ? 'aria-current="true"' : ''}>${l}</button>`).join('')}</div>` }); s.el.addEventListener('click', (ev) => { const b = ev.target.closest('[data-to]'); if (b) { s.close(); move(id, b.dataset.to); } }); }
         });
