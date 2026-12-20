@@ -4,6 +4,7 @@ import { startAdminSync } from '../../sync.js';
 import * as A from '../aapi.js';
 import * as D from '../adata.js';
 import { ic, esc, $, $$, sheet, toast, reduce, stateBox, startRouter, bindSeg, seg } from '../ashared.js';
+import { ownerBoard } from '../office/enquiries.js';
 import { dashboard, moneyScreen, cars, instructors, learners, openShare } from './screens.js';
 import { period, setPeriod } from './state.js';
 import { downloadReport } from './report.js';
@@ -25,14 +26,14 @@ function restricted() {
 function boot() {
   startAdminSync();
   const arrive = sessionStorage.getItem('fg_arrive'); sessionStorage.removeItem('fg_arrive');
-  const NAV = [['dashboard', 'Dashboard', 'gauge'], ['money', 'Money', 'rupee'], ['cars', 'Cars', 'car'], ['instructors', 'Instructors', 'users'], ['learners', 'Learners and licences', 'docs']];
-  const SCREENS = { dashboard, money: moneyScreen, cars, instructors, learners };
+  const NAV = [['dashboard', 'Dashboard', 'gauge'], ['money', 'Money', 'rupee'], ['cars', 'Cars', 'car'], ['instructors', 'Instructors', 'users'], ['learners', 'Learners', 'docs'], ['enquiries', 'Enquiries', 'chat']];
+  const SCREENS = { dashboard, money: moneyScreen, cars, instructors, learners, enquiries: ownerBoard };
   root.innerHTML = `<div class="app app--own">
     <header class="otop"><div class="otop__in">${logo}<span class="rolebadge rolebadge--o">OWNER</span>
       <nav class="onav" id="onav" aria-label="Owner menu"><i class="pill" aria-hidden="true"></i>${NAV.map(([r, l, i]) => `<a class="nav-i" href="#/${r}" data-r="${r}">${ic[i] || ''}<span>${l}</span></a>`).join('')}</nav>
       <div class="otop__r"><div id="pSeg">${seg('period', [['today', 'Today'], ['week', 'Week'], ['month', 'Month']], period())}</div>
-        <button class="btn btn--ghost btn--sm" id="pdfBtn">${ic.download}<span>Download report</span></button>
-        <button class="btn btn--primary btn--sm" id="shareBtn">${ic.share}<span>Share report</span></button>
+        <button class="btn btn--ghost btn--sm" id="pdfBtn" title="Download report" aria-label="Download report">${ic.download}<span>Download report</span></button>
+        <button class="btn btn--primary btn--sm" id="shareBtn" title="Share report" aria-label="Share report">${ic.share}<span>Share report</span></button>
         <button class="icon-btn" id="outBtn" aria-label="Log out">${ic.logout}</button></div></div></header>
     <main class="view view--o" id="view" tabindex="-1"></main></div>`;
   const view = $('#view');

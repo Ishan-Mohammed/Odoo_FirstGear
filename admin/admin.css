@@ -75,16 +75,18 @@
   .sheet-wrap.is-in .sheet--drawer { transform: none; }
 }
 
-/* ----- enquiries board ----- */
-.board { position: relative; display: grid; gap: 12px; grid-template-columns: 1fr; align-items: start; }
-@media (min-width: 760px) { .board { grid-template-columns: repeat(3, minmax(220px, 1fr)); } } @media (min-width: 1200px) { .board { grid-template-columns: repeat(6, minmax(190px, 1fr)); } }
-.qcol { padding: 10px; border-radius: var(--r); border: 1px dashed var(--line2); background: rgba(255, 255, 255, 0.02); min-height: 160px; transition: background 0.15s, border-color 0.15s; } .qcol.over { background: rgba(255, 90, 31, 0.1); border-color: var(--accent); }
-.qcol h3 { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font: 700 1.05rem/1 var(--display); text-transform: uppercase; letter-spacing: 0.06em; } .qcol h3 i { font: 700 0.75rem/1 var(--body); padding: 4px 8px; border-radius: 9px; background: var(--s2); color: var(--muted); font-style: normal; }
-.qcol__b { display: grid; gap: 10px; } .qcol__e, .qcol__more { padding: 16px 8px; text-align: center; color: var(--muted); font-size: 0.85rem; }
-.qcard { display: grid; gap: 6px; padding: 12px; border-radius: var(--r); border: 1px solid var(--line); background: var(--s1); cursor: grab; transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s; } .qcard:hover { transform: translateY(-2px); border-color: var(--line2); }
-.qcard.dragging { transform: scale(1.04) rotate(1.5deg); box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55); opacity: 0.9; cursor: grabbing; }
-.qcard__h { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; } .qcard__h b { font-weight: 600; } .src { display: inline-flex; gap: 4px; align-items: center; color: var(--accent-2); font-size: 0.74rem; } .src svg, .qcard small svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -2px; margin-right: 3px; } .src i { font-style: normal; }
-.qcard__t { display: flex; gap: 6px; flex-wrap: wrap; } .qcard__n { color: var(--muted); font-size: 0.82rem; } .qcard__f { display: flex; gap: 6px; flex-wrap: wrap; } .qcard__f .btn { min-height: 40px; padding: 0 10px; font-size: 0.82rem; }
+/* ----- enquiries: stage tabs + card grid ----- */
+.enqbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 16px; } .enqbar .tabsx { margin: 0; }
+.enqsearch { display: flex; align-items: center; gap: 8px; flex: 1 1 240px; max-width: 340px; min-height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line2); background: var(--s1); color: var(--muted); } .enqsearch:focus-within { border-color: var(--accent); } .enqsearch svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; flex: none; } .enqsearch input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: var(--text); font: inherit; }
+.tabsx__b.over { outline: 2px dashed var(--accent); outline-offset: -2px; background: rgba(255, 90, 31, 0.15); color: var(--text); }
+.enqgrid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); align-items: start; }
+.enqgrid__e, .enqgrid__more { grid-column: 1 / -1; padding: 40px 16px; text-align: center; color: var(--muted); border: 1px dashed var(--line2); border-radius: var(--r); } .enqgrid__more { padding: 14px; border-style: solid; }
+.qcard { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: var(--r); border: 1px solid var(--line); background: var(--s1); cursor: grab; transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s; } .qcard:hover { transform: translateY(-2px); border-color: var(--line2); }
+.qcard.dragging { transform: scale(1.03) rotate(1deg); box-shadow: 0 16px 36px rgba(0, 0, 0, 0.55); opacity: 0.9; cursor: grabbing; }
+.qcard__h { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; padding-bottom: 10px; border-bottom: 1px solid var(--line); } .qcard__h b { font-weight: 600; font-size: 1.05rem; overflow-wrap: anywhere; } .src { display: inline-flex; flex: none; gap: 4px; align-items: center; padding: 3px 9px; border-radius: 999px; background: var(--s2); color: var(--accent-2); font-size: 0.74rem; white-space: nowrap; } .src svg, .qcard small svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -2px; margin-right: 3px; } .src svg { margin: 0; } .src i { font-style: normal; }
+.qcard small { display: flex; align-items: center; gap: 4px; }
+.qcard__t { display: flex; gap: 6px; flex-wrap: wrap; } .qcard__n { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--s2); color: var(--text); font-size: 0.88rem; line-height: 1.45; overflow-wrap: anywhere; }
+.qcard__f { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); } .qcard__f .btn { flex: 1 1 auto; justify-content: center; min-height: 42px; padding: 0 12px; font-size: 0.82rem; white-space: nowrap; }
 .qcard.settle { animation: settle 0.3s cubic-bezier(.34, 1.56, .64, 1); } @keyframes settle { from { transform: scale(1.06); } }
 
 /* ----- enrol flow ----- */
@@ -179,3 +181,7 @@ body.arriving .view--o .page { animation: rise12 0.45s both; } @keyframes rise12
 .otop__in { flex-wrap: nowrap; } @media (max-width: 1100px) { .otop__in { flex-wrap: wrap; } }
 .app--o .head { flex-wrap: wrap; } .wnav b { min-width: 0; white-space: nowrap; font-size: 0.9rem; } .tt__scroll { max-width: 100%; }
 @media (max-width: 560px) { .wnav { width: 100%; justify-content: space-between; } .dstrip { gap: 3px; } .dstrip__d { min-height: 60px; } .dstrip__d i { font-size: 0.6rem; } }
+
+/* owner top bar: keep the period switch on one row now that the menu has six items */
+.otop__r #pSeg .segx { flex-wrap: nowrap; } .otop__r #pSeg .segx button { padding: 0 12px; min-height: 40px; } .onav .nav-i { padding-left: 12px; padding-right: 12px; }
+@media (max-width: 1599px) { .otop__r #pdfBtn span, .otop__r #shareBtn span { display: none; } .otop__r #pdfBtn, .otop__r #shareBtn { width: 44px; padding: 0; justify-content: center; } }

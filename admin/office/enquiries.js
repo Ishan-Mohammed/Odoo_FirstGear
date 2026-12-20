@@ -27,45 +27,65 @@ const replyBtns = (q) => {
   if (c.email) out.push(`<a class="btn btn--ghost btn--sm" data-reply="${esc(q.id)}" href="mailto:${esc(c.email)}?subject=${encodeURIComponent('FirstGear Driving School: your message')}&body=${encodeURIComponent(replyText(q))}" aria-label="Reply to ${esc(q.name)} by email">${ic.chat}Email</a>`);
   return out.join('');
 };
-const card = (q) => `<article class="qcard rise" draggable="true" data-id="${esc(q.id)}" tabindex="0" aria-label="${esc(q.name)}, ${esc(q.col)}">
+const card = (q, ro) => `<article class="qcard rise" draggable="${ro ? 'false' : 'true'}" data-id="${esc(q.id)}" tabindex="0" aria-label="${esc(q.name)}, ${esc(q.col)}">
   <div class="qcard__h"><b>${esc(q.name)}</b><span class="src" title="${SRC_LABEL[q.source] || ''}">${ic[SRC_ICON[q.source] || 'call']}<i>${SRC_LABEL[q.source] || 'Call'}</i></span></div>
   <small class="muted">${esc(q.area)} · ${ic[q.vehicle === 'scooter' ? 'scooter' : 'car']}${q.vehicle === 'scooter' ? 'Scooter' : 'Car'}</small>
   <div class="qcard__t">${q.col === 'enrolled' && q.learner ? bdg('Enrolled', 'ok', 'check') : `<span class="badge badge--${q.ll ? 'ok' : 'warn'}">${ic[q.ll ? 'check' : 'info']}Has learner's licence? ${q.ll ? 'Yes' : 'No'}</span>`}${q.women ? bdg('Wants a woman instructor', 'info', 'woman') : ''}${q.trial ? bdg(`Trial ${LR.fmtDay(q.trial.date)} ${AR.t12(q.trial.start)}`, 'info', 'calendar') : ''}</div>
   ${q.notes ? `<p class="qcard__n">${esc(q.notes)}</p>` : ''}
-  <div class="qcard__f">${q.pendingEnrol ? `<a class="btn btn--primary btn--sm" href="#/enrol/${esc(q.id)}">Finish enrolment</a>` : q.learner ? `<a class="btn btn--ghost btn--sm" href="#/learners/${esc(q.learner)}">Open profile</a>` : q.col !== 'lost' ? `<button class="btn btn--ghost btn--sm" data-trial="${esc(q.id)}">${ic.calendar}${q.trial ? 'Change trial' : 'Book trial'}</button>` : ''}${replyBtns(q)}<button class="btn btn--ghost btn--sm" data-move="${esc(q.id)}" aria-label="Move ${esc(q.name)} to another column">Move to…</button></div></article>`;
+  <div class="qcard__f">${ro ? replyBtns(q) : `${q.pendingEnrol ? `<a class="btn btn--primary btn--sm" href="#/enrol/${esc(q.id)}">Finish enrolment</a>` : q.learner ? `<a class="btn btn--ghost btn--sm" href="#/learners/${esc(q.learner)}">Open profile</a>` : q.col !== 'lost' ? `<button class="btn btn--ghost btn--sm" data-trial="${esc(q.id)}">${ic.calendar}${q.trial ? 'Change trial' : 'Book trial'}</button>` : ''}${replyBtns(q)}<button class="btn btn--ghost btn--sm" data-move="${esc(q.id)}" aria-label="Move ${esc(q.name)} to another stage">Move to…</button>`}</div></article>`;
 
-export const board = {
-  title: 'Enquiries',
-  async render() {
-    const qs = A.enquiries();
-    const col = ([k, l]) => { const list = qs.filter((q) => q.col === k); return `<section class="qcol" data-col="${k}" aria-label="${l}"><h3><span>${l}</span><i>${list.length}</i></h3><div class="qcol__b">${list.length ? list.map(card).join('') : `<p class="qcol__e">${k === 'trialbooked' ? 'No trials booked yet. Book one from a New card.' : 'Drop a card here'}</p>`}${k === 'enrolled' ? '<p class="qcol__more">+20 more enrolled this month</p>' : ''}</div></section>`; };
-    return {
-      html: `<div class="head rise"><div><h1 class="h1">Enquiries</h1><p class="muted">24 enrolled this month · conversion 41%. Drag a card, or use "Move to…".</p></div><button class="btn btn--primary" id="newEnq">${ic.plus} New enquiry</button></div>
-      <div class="board" id="board">${COLS.map(col).join('')}</div>`,
-      mount(el, ctx) {
-        $('#newEnq', el).addEventListener('click', () => openNewEnquiry({ done: () => { toast('Enquiry added to New', 'ok'); ctx.refresh(); } }));
-        const bd = $('#board', el);
-        const move = (id, colKey) => {
-          let r; try { r = A.moveEnquiry(id, colKey); } catch (e) { return toast('That did not work. Try again.', 'bad'); }
-          if (!r.ok) { toast(r.msg, 'warn'); if (r.needTrial) openTrial(id, ctx); return ctx.refresh({ noAnim: true }); }
-          if (r.enrol) { confetti(bd); toast('Moved to Enrolled. Opening the enrol form', 'ok'); setTimeout(() => { location.hash = '#/enrol/' + id; }, reduce ? 0 : 900); return; }
-          toast(`Moved to ${COLS.find((c) => c[0] === colKey)[1]}`, 'ok'); ctx.refresh({ noAnim: true });
-        };
-        let drag = null;
-        bd.addEventListener('dragstart', (e) => { const c = e.target.closest('.qcard'); if (!c) return; drag = c.dataset.id; c.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', drag); });
-        bd.addEventListener('dragend', (e) => { const c = e.target.closest('.qcard'); c && c.classList.remove('dragging'); $$('.qcol.over', bd).forEach((x) => x.classList.remove('over')); });
-        bd.addEventListener('dragover', (e) => { const c = e.target.closest('.qcol'); if (c) { e.preventDefault(); $$('.qcol.over', bd).forEach((x) => x !== c && x.classList.remove('over')); c.classList.add('over'); } });
-        bd.addEventListener('drop', (e) => { const c = e.target.closest('.qcol'); if (!c) return; e.preventDefault(); c.classList.remove('over'); const id = e.dataTransfer.getData('text/plain') || drag; if (id) move(id, c.dataset.col); });
-        bd.addEventListener('click', (e) => {
-          const m = e.target.closest('[data-move]'), t = e.target.closest('[data-trial]'), rp = e.target.closest('[data-reply]');
-          if (rp) { const q0 = qs.find((x) => x.id === rp.dataset.reply); if (q0 && q0.col === 'new') setTimeout(() => move(q0.id, 'contacted'), 300); return; }   // the link itself opens WhatsApp or mail
-          if (t) return openTrial(t.dataset.trial, ctx);
-          if (m) { const id = m.dataset.move, q = qs.find((x) => x.id === id); const s = sheet({ title: `Move ${q.name} to…`, html: `<div class="scen">${COLS.map(([k, l]) => `<button class="btn ${k === q.col ? 'btn--primary' : 'btn--ghost'}" data-to="${k}" ${k === q.col ? 'aria-current="true"' : ''}>${l}</button>`).join('')}</div>` }); s.el.addEventListener('click', (ev) => { const b = ev.target.closest('[data-to]'); if (b) { s.close(); move(id, b.dataset.to); } }); }
-        });
-      },
-    };
-  },
+let tabOn = { office: 'new', owner: 'new' };
+const matches = (q, t) => !t || [q.name, q.phone, q.area, q.notes].join(' ').toLowerCase().includes(t);
+const makeBoard = (mode) => {
+  const ro = mode === 'owner';
+  return {
+    title: 'Enquiries',
+    async render() {
+      const qs = A.enquiries(), on = COLS.some((c) => c[0] === tabOn[mode]) ? tabOn[mode] : 'new';
+      const count = (k) => qs.filter((q) => q.col === k).length;
+      const tabs = COLS.map(([k, l]) => `<button class="tabsx__b${k === on ? ' is-on' : ''}" data-tab="${k}" role="tab" aria-selected="${k === on}">${l}<i>${count(k)}</i></button>`).join('');
+      return {
+        html: `<div class="head rise"><div><h1 class="h1">Enquiries</h1><p class="muted">24 enrolled this month · conversion 41%.${ro ? ' View only. Reply on WhatsApp or email from any card.' : ' Pick a stage. Drag a card onto a stage tab, or use "Move to…".'}</p></div>${ro ? '' : `<button class="btn btn--primary" id="newEnq">${ic.plus} New enquiry</button>`}</div>
+        <div class="enqbar rise"><div class="tabsx" id="enqTabs" role="tablist" aria-label="Enquiry stage">${tabs}</div><label class="enqsearch">${ic.search || ''}<input id="enqQ" type="search" placeholder="Search name, phone or note" autocomplete="off" aria-label="Search enquiries"></label></div>
+        <div class="enqgrid" id="board"></div>`,
+        mount(el, ctx) {
+          const bd = $('#board', el), tabsEl = $('#enqTabs', el), qIn = $('#enqQ', el);
+          const stage = () => tabsEl.querySelector('.is-on').dataset.tab;
+          const empty = (k, searching) => searching ? 'No enquiries match your search.' : k === 'trialbooked' ? 'No trials booked yet. Book one from a New card.' : k === 'new' ? 'No new enquiries. New website messages and calls will appear here.' : 'Nothing in this stage yet.';
+          const draw = () => {
+            const k = stage(), t = qIn.value.trim().toLowerCase(), list = qs.filter((q) => q.col === k && matches(q, t));
+            bd.innerHTML = list.length ? list.map((q) => card(q, ro)).join('') + (k === 'enrolled' && !t ? '<p class="enqgrid__more">+20 more enrolled this month</p>' : '') : `<p class="enqgrid__e">${empty(k, !!t)}</p>`;
+          };
+          tabsEl.addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; tabOn[mode] = b.dataset.tab; $$('.tabsx__b', tabsEl).forEach((x) => { const o = x === b; x.classList.toggle('is-on', o); x.setAttribute('aria-selected', String(o)); }); draw(); });
+          qIn.addEventListener('input', draw);
+          draw();
+          if (ro) { bd.addEventListener('click', () => {}); return; }
+          $('#newEnq', el).addEventListener('click', () => openNewEnquiry({ done: () => { toast('Enquiry added to New', 'ok'); ctx.refresh(); } }));
+          const move = (id, colKey) => {
+            let r; try { r = A.moveEnquiry(id, colKey); } catch (e) { return toast('That did not work. Try again.', 'bad'); }
+            if (!r.ok) { toast(r.msg, 'warn'); if (r.needTrial) openTrial(id, ctx); return ctx.refresh({ noAnim: true }); }
+            if (r.enrol) { confetti(bd); toast('Moved to Enrolled. Opening the enrol form', 'ok'); setTimeout(() => { location.hash = '#/enrol/' + id; }, reduce ? 0 : 900); return; }
+            toast(`Moved to ${COLS.find((c) => c[0] === colKey)[1]}`, 'ok'); ctx.refresh({ noAnim: true });
+          };
+          let drag = null;
+          bd.addEventListener('dragstart', (e) => { const c = e.target.closest('.qcard'); if (!c) return; drag = c.dataset.id; c.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', drag); });
+          bd.addEventListener('dragend', (e) => { const c = e.target.closest('.qcard'); c && c.classList.remove('dragging'); $$('.over', tabsEl).forEach((x) => x.classList.remove('over')); });
+          tabsEl.addEventListener('dragover', (e) => { const b = e.target.closest('[data-tab]'); if (b) { e.preventDefault(); $$('.over', tabsEl).forEach((x) => x !== b && x.classList.remove('over')); b.classList.add('over'); } });
+          tabsEl.addEventListener('dragleave', (e) => { const b = e.target.closest('[data-tab]'); b && b.classList.remove('over'); });
+          tabsEl.addEventListener('drop', (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; e.preventDefault(); b.classList.remove('over'); const id = e.dataTransfer.getData('text/plain') || drag; if (id) move(id, b.dataset.tab); });
+          bd.addEventListener('click', (e) => {
+            const m = e.target.closest('[data-move]'), t = e.target.closest('[data-trial]'), rp = e.target.closest('[data-reply]');
+            if (rp) { const q0 = qs.find((x) => x.id === rp.dataset.reply); if (q0 && q0.col === 'new') setTimeout(() => move(q0.id, 'contacted'), 300); return; }   // the link itself opens WhatsApp or mail
+            if (t) return openTrial(t.dataset.trial, ctx);
+            if (m) { const id = m.dataset.move, q = qs.find((x) => x.id === id); { const s = sheet({ title: `Move ${q.name} to…`, html: `<div class="scen">${COLS.map(([k, l]) => `<button class="btn ${k === q.col ? 'btn--primary' : 'btn--ghost'}" data-to="${k}" ${k === q.col ? 'aria-current="true"' : ''}>${l}</button>`).join('')}</div>` }); s.el.addEventListener('click', (ev) => { const b = ev.target.closest('[data-to]'); if (b) { s.close(); move(id, b.dataset.to); } }); } }
+          });
+        },
+      };
+    },
+  };
 };
+export const board = makeBoard('office');
+export const ownerBoard = makeBoard('owner');
 
 function openTrial(id, ctx) {
   const q = A.enquiries().find((x) => x.id === id);
