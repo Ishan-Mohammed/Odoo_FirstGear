@@ -55,6 +55,16 @@ function registerInstructors(rows) {
   });
 }
 export async function loadInstructors() { try { const { data } = await sb.from('instructors').select('*'); registerInstructors(data); } catch (e) { /* offline: the built-in list still works */ } }
+/* Office: get (or renew) the private parent-progress link for a learner */
+export async function parentLink(learnerId, renew = false) {
+  try {
+    const { data, error } = await sb.rpc('parent_link', { p_learner: learnerId, p_new: !!renew });
+    if (error) { warn('parent link', error); return { ok: false, msg: /Could not find the function|schema cache/i.test(error.message || '') ? 'Parent links are not switched on in the database yet (run file 16).' : String(error.message || 'Could not make the link.').replace(/^.*?(Only |This learner)/, '$1') }; }
+    const base = location.href.replace(/[^/]*([?#].*)?$/, '');
+    return { ok: true, url: base + 'parent.html?t=' + data };
+  } catch (e) { warn('parent link', e); return { ok: false, msg: 'No connection. Try again.' }; }
+}
+
 /* Office / Owner: add an instructor and their login (a secure database function checks the caller's role) */
 export async function addInstructor(v) {
   try {

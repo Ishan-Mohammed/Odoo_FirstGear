@@ -6,6 +6,7 @@ import * as LR from '../../learner/rules.js';
 import { ic, esc, $, $$, toast, bdg, drawer, sheet, field, table, licBadge, readyBadge, av, inr, iname, stateBox, tabs, carSvg, stars as starsHtml } from '../ashared.js';
 import { openBookTest, miniStepper, dayLabel, balLabel } from './licence.js';
 import { openRecordPayment } from './payments.js';
+import { openParentLink } from './parentlink.js';
 
 const carName = (id) => (LR.carOf(id) || { name: id || '—' }).name;
 export const list = {
@@ -66,7 +67,7 @@ export const view = {
     return {
       html: `<a class="btn btn--ghost btn--sm rise" href="#/learners">${ic.back} Learners</a>
       <div class="phead rise">${av(l.name, 'av--big')}<div><h1 class="h1">${esc(l.name)}</h1><p class="muted">${esc(l.courseName)} · ${esc(l.phone)} · ${esc(l.area)}${l.parent ? ` · Parent: ${esc(l.parent)}` : ''}</p><div class="chips">${miniStepper(l)}${l.women ? bdg('Prefers a woman instructor', 'info', 'woman') : ''}${l.due ? bdg(`${inr(l.due)} due`, 'warn', 'rupee') : ''}</div></div>
-        <div class="phead__a"><button class="btn btn--ghost btn--sm" id="aRe">${ic.swap} Reassign instructor</button><button class="btn btn--ghost btn--sm" id="aMsg">${ic.chat} Message</button><button class="btn btn--primary btn--sm" id="aTest">${ic.flag} Book test</button></div></div>
+        <div class="phead__a"><button class="btn btn--ghost btn--sm" id="aRe">${ic.swap} Reassign instructor</button><button class="btn btn--ghost btn--sm" id="aMsg">${ic.chat} Message</button><button class="btn btn--ghost btn--sm" id="aParent">${ic.share} Parent link</button><button class="btn btn--primary btn--sm" id="aTest">${ic.flag} Book test</button></div></div>
       ${tabs(TABS, st.tab, 'data-ltab')}<div id="panel">${panels[st.tab]()}</div>`,
       mount(el, ctx) {
         const draw = () => { $('#panel', el).innerHTML = panels[st.tab](); sessionStorage.setItem('fg_ltab', st.tab); $$('[data-ltab]', el).forEach((b) => { const on = b.dataset.ltab === st.tab; b.classList.toggle('is-on', on); b.setAttribute('aria-selected', String(on)); }); };
@@ -75,6 +76,7 @@ export const view = {
           const v = e.target.closest('[data-ver]'); if (v) { A.markDoc(l.id, +v.dataset.ver, 'ok'); toast('Document verified', 'ok'); ctx.refresh({ noAnim: true }); }
           if (e.target.closest('#recPay')) openRecordPayment({ learner: l.id, done: () => ctx.refresh({ noAnim: true }) });
         });
+        $('#aParent', el).addEventListener('click', () => openParentLink(l));
         $('#aTest', el).addEventListener('click', () => { const g = AR.testGate(l); if (!g.ok) toast(g.reason, 'warn'); openBookTest(l, () => ctx.refresh({ noAnim: true })); });
         $('#aMsg', el).addEventListener('click', () => { const s = sheet({ title: `Message ${l.name}`, html: `${field('Message', `<textarea id="mTxt" rows="3">Hi ${esc(l.name.split(' ')[0])}, this is FirstGear Driving School. </textarea>`)}<p class="muted small">Demo only. No message is really sent.</p><div class="sheet__btns"><button class="btn btn--ghost" data-x>Cancel</button><button class="btn btn--primary" id="mGo">Send</button></div>` }); $('#mGo', s.el).addEventListener('click', () => { s.close(); toast(`Message sent to ${l.name} (demo)`, 'ok'); }); });
         $('#aRe', el).addEventListener('click', () => {

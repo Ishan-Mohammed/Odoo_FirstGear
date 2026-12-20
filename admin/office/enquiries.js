@@ -3,6 +3,7 @@ import * as A from '../aapi.js';
 import * as D from '../adata.js';
 import * as AR from '../arules.js';
 import * as LR from '../../learner/rules.js';
+import { openParentLink } from './parentlink.js';
 import { confetti } from '../../learner/ui.js';
 import { ic, esc, $, $$, toast, bdg, drawer, sheet, field, seg, bindSeg, segVal, SRC_ICON, SRC_LABEL, stateBox, inr, av, reduce } from '../ashared.js';
 
@@ -182,8 +183,9 @@ export const enrolScreen = {
           let r; try { r = A.enrol({ name: st.name, phone: st.phone, area: st.area, vehicle: st.vehicle, parent: st.parent, ll: st.ll, women: st.women, course: st.course, docs: st.docs, plan: st.plan, method: st.method, enquiry: q && q.id }); } catch (x) { return fail('That did not work. Check your connection and try again.'); }
           if (!r.ok) return fail(r.msg);
           $('#stepper', el).hidden = true;
-          body.innerHTML = `<div class="done"><svg viewBox="0 0 52 52" class="tick" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l8 8 15-17"/></svg><h2 class="h1">Enrolled</h2><p><b>${esc(st.name)}</b> · ${esc(course().name)}</p><p class="muted">${inr(r.paid)} paid by ${esc(st.method)}${r.balance ? ` · ${AR.planLine(r.paid, r.balance)}` : ' · paid in full'}.<br>Instructor: ${esc(({ ramesh: 'Ramesh Jadhav', sunita: 'Sunita Pawar', meera: 'Meera Kulkarni' })[r.instr])}${r.govt ? ` · ${inr(r.govt)} government fee passed on to the RTO` : ''}</p><div class="row2c"><a class="btn btn--primary" href="#/learners/${esc(r.id)}">Open learner profile</a><a class="btn btn--ghost" href="#/enquiries">Back to enquiries</a></div></div>`;
+          body.innerHTML = `<div class="done"><svg viewBox="0 0 52 52" class="tick" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l8 8 15-17"/></svg><h2 class="h1">Enrolled</h2><p><b>${esc(st.name)}</b> · ${esc(course().name)}</p><p class="muted">${inr(r.paid)} paid by ${esc(st.method)}${r.balance ? ` · ${AR.planLine(r.paid, r.balance)}` : ' · paid in full'}.<br>Instructor: ${esc(({ ramesh: 'Ramesh Jadhav', sunita: 'Sunita Pawar', meera: 'Meera Kulkarni' })[r.instr])}${r.govt ? ` · ${inr(r.govt)} government fee passed on to the RTO` : ''}</p><div class="row2c"><a class="btn btn--primary" href="#/learners/${esc(r.id)}">Open learner profile</a><button class="btn btn--ghost" id="eParent">Parent link</button><a class="btn btn--ghost" href="#/enquiries">Back to enquiries</a></div></div>`;
           confetti(body); toast(`${st.name} enrolled`, 'ok');
+          const pb = $('#eParent', body); pb && pb.addEventListener('click', () => { const lr = A.learnerById(r.id); lr ? openParentLink(lr) : toast('Open the learner profile to make the parent link.', 'warn'); });
         }
         draw();
       },
