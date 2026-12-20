@@ -85,6 +85,18 @@ function close() {
   closeTimer = setTimeout(() => { auth.hidden = true; auth.classList.remove('is-closing'); loginBtn.focus(); }, reduce ? 150 : 200);
 }
 loginBtn.addEventListener('click', open);
+
+/* Remembered and still signed in: the Login button becomes "My account" and opens the right area straight away */
+(async () => {
+  try {
+    const me = JSON.parse(localStorage.getItem('fg_session') || 'null'); if (!me || !me.role) return;
+    const { data } = await sb.auth.getSession(); if (!data || !data.session) return;
+    const page = me.role === 'instructor' ? 'instructor.html' : me.role === 'admin' ? (me.kind === 'owner' ? 'owner.html' : 'office.html') : 'learner.html';
+    loginBtn.textContent = 'My account'; loginBtn.setAttribute('aria-haspopup', 'false');
+    loginBtn.removeEventListener('click', open);
+    loginBtn.addEventListener('click', () => { location.href = page; });
+  } catch (e) { /* leave the normal Login button */ }
+})();
 if (location.hash === '#login') {   // sent here by the learner page because nobody is logged in
   const wait = () => (document.body.classList.contains('is-revealed') ? open() : setTimeout(wait, 300));
   wait();
@@ -300,6 +312,7 @@ loginForm.addEventListener('submit', async (e) => {
       const label = { learner: 'Learner', instructor: 'Instructor', office: 'Admin', owner: 'Admin' }[prof.role];
       setErr(loginForm, 'id', `This is a ${label} account. Use the ${label} tab.`); shake(); return focusField(loginForm, 'id');
     }
+    try { localStorage.setItem('fg_keep', loginForm.elements.remember.checked ? '1' : '0'); localStorage.setItem('fg_alive', String(Date.now())); } catch (e) { /* private mode */ }
     await rememberLogin(val(loginForm, 'id').toLowerCase(), loginForm.elements.pw.value);
     const first = (prof.name || '').split(' ')[0] || 'there';
     if (prof.role === 'office' || prof.role === 'owner') {

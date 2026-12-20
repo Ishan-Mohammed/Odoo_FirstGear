@@ -136,7 +136,7 @@ export function markDoc(id, idx, status) {
   guardEdit(); guard();
   if (id === 'aarav') LS.set((s) => { const d = s.docs[idx]; if (d) d.status = status === 'ok' ? 'verified' : status === 'up' ? 'uploaded' : 'pending'; });
   else A.set((a) => { const x = a.roster.find((r) => r.id === id); x.docs[idx] = status; if (x.docs.every((d) => d === 'ok') && x.stage === 'docs') x.stage = 'applied'; });
-  if (id !== 'aarav') SYNC.pushLearnerStage(id);
+  if (id !== 'aarav') { SYNC.pushDocStatus(id, SYNC.DOC_ORDER[idx], status === 'ok' ? 'verified' : 'pending'); SYNC.pushLearnerStage(id); }
   return true;
 }
 

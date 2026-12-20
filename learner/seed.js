@@ -1,6 +1,11 @@
 /* Demo data. The clock is fixed so every rule can be shown live: it is always Sunday 20 Dec 2026, 10:00 AM IST. */
-export const NOW_MS = Date.parse('2026-12-20T10:00:00+05:30');
 export const TODAY = '2026-12-20';
+/* The app's "now": TODAY's date with the REAL time of day in India (IST). It keeps ticking, so cancel and
+   reschedule cut-offs (3 hours before a lesson) and "that time has passed" follow the real clock. */
+const IST_MS = 19800000, DAY_MS = 86400000;
+const nowCalc = () => Date.parse(TODAY + 'T00:00:00+05:30') + ((Date.now() + IST_MS) % DAY_MS);
+export let NOW_MS = nowCalc();
+setInterval(() => { NOW_MS = nowCalc(); }, 10000);
 export const NOW_MIN = 600;
 
 export const INSTRUCTORS = [

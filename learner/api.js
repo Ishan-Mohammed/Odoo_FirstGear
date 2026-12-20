@@ -43,27 +43,41 @@ export function bookLesson({ date, start, instr, car, pickup }) {
 }
 export function cancelLesson(id) {
   guard(); const st = get(); const l = st.lessons.find((x) => x.id === id); if (!l || l.status !== 'upcoming') return { ok: false };
-  const info = R.cancelInfo(l);
+  const info = R.cancelInfo(l), before = { status: l.status, left: st.left };
   set((s) => {
     const x = s.lessons.find((y) => y.id === id);
-    if (info.late) { x.status = 'late'; if (!x.deducted) s.left = Math.max(0, s.left - 1); }
-    else { x.status = 'cancelled'; s.left = Math.min(R.maxLeft(s), s.left + 1); }
+    if (info.late) { x.status = 'late'; if (!x.deducted) s.left = Math.max(0, s.left - 1); x.deducted = true; }   // used for good: the count stays down and the slot stays booked
+    else { x.status = 'cancelled'; if (x.deducted) s.left = Math.min(Math.max(R.maxLeft(s), s.left), s.left + 1); }   // free cancel gives the lesson back
     stamp(s, info.late ? 'Late cancel · lesson used' : 'Lesson cancelled. Your lesson is back');
   });
-  SYNC.pushLessonChanged(get().lessons.find((y) => y.id === id));
+  SYNC.pushLessonChanged(get().lessons.find((y) => y.id === id), (msg) => set((s) => {   // the database said no: undo here
+    const x = s.lessons.find((y) => y.id === id); if (x) x.status = before.status; s.left = before.left; stamp(s, msg);
+  }));
   return { ok: true, late: info.late };
 }
 export function moveLesson(id, { date, start }) {
   guard(); const st = get(); const l = st.lessons.find((x) => x.id === id); if (!l) return { ok: false, msg: 'Lesson not found.' };
-  const why = R.bookingProblem(st, { date, start, instr: l.instr, car: l.car, excludeId: id });
+  if (l.status !== 'upcoming') return { ok: false, msg: 'Only an upcoming lesson can be moved.' };
+  const car = R.pickCar(st, { date, start, car: l.car, excludeId: id });
+  if (!car) return { ok: false, msg: 'No car is free at that time. Pick another time.' };
+  const why = R.bookingProblem(st, { date, start, instr: l.instr, car, excludeId: id });
   if (why) return { ok: false, msg: why };
-  const info = R.cancelInfo(l);
+  const info = R.cancelInfo(l), old = { date: l.date, start: l.start, car: l.car, status: l.status }, usedId = info.late ? 'l' + Date.now() + 'm' : null;
   set((s) => {
-    const x = s.lessons.find((y) => y.id === id); x.date = date; x.start = start;
-    if (info.late) s.left = Math.max(0, s.left - 1);
+    const x = s.lessons.find((y) => y.id === id);
+    if (info.late) {                                   // a late move uses up one lesson and the old slot stays booked
+      s.lessons.push({ id: usedId, no: null, date: old.date, start: old.start, dur: x.dur, instr: x.instr, car: old.car, pickup: x.pickup, status: 'late', deducted: true });
+      s.left = Math.max(0, s.left - 1);
+    }
+    x.date = date; x.start = start; x.car = car;
     stamp(s, `Lesson moved to ${R.relDay(date)}, ${R.fmtMin(start)}`);
   });
-  SYNC.pushLessonChanged(get().lessons.find((y) => y.id === id));
+  const moved = get().lessons.find((y) => y.id === id), usedRow = usedId && get().lessons.find((y) => y.id === usedId);
+  SYNC.pushLessonMoved(moved, usedRow, (msg) => set((s) => {   // the database said no: put everything back
+    const x = s.lessons.find((y) => y.id === id); if (x) { x.date = old.date; x.start = old.start; x.car = old.car; }
+    if (usedId) { const i = s.lessons.findIndex((y) => y.id === usedId); if (i >= 0) s.lessons.splice(i, 1); s.left = Math.min(R.maxLeft(s), s.left + 1); }
+    stamp(s, msg);
+  }));
   return { ok: true, late: info.late };
 }
 export function getProgress() {
@@ -86,8 +100,13 @@ export function payBalance() {
   return { ok: true };
 }
 export function getJourney() { guard(); return get(); }
-export function uploadDocument(id) {
+export function uploadDocument(id) {     // demo learner only: a pretend upload
   guard(); set((s) => { const d = s.docs.find((x) => x.id === id); if (d && d.status !== 'verified') d.status = 'uploaded'; stamp(s, 'Document uploaded. We will check it soon'); });
+}
+export async function uploadDocumentFile(id, file) {     // real account: the file goes to the database storage
+  guard(); const r = await SYNC.uploadDoc(id, file); if (!r.ok) return r;
+  set((s) => { const d = s.docs.find((x) => x.id === id); if (d && d.status !== 'verified') { d.status = 'uploaded'; d.file = r.name; } stamp(s, 'Document uploaded. The school office will check it soon'); });
+  return r;
 }
 export function setPickup(v) { guard(); set((s) => { s.learner.pickup = v; s.learner.area = v + ', Pune'; }); }
 export function setUsual(id) { guard(); set((s) => { s.learner.usual = id; }); }

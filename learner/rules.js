@@ -44,13 +44,15 @@ export const isPast = (date, start) => Date.parse(date + 'T00:00:00+05:30') + st
 /* ---------- rule 2: no double booking ---------- */
 const ov = (a, al, b, bl) => a < b + bl && b < a + al;
 export const upcoming = (st) => st.lessons.filter((l) => l.status === 'upcoming').sort((a, b) => startTs(a) - startTs(b));
+/* a lesson that is booked, done, or late-cancelled (used) keeps its slot: nobody can book it again */
+const HOLDS = ['upcoming', 'late', 'done', 'noshow'];
 export function blocksOn(st, date, excludeId) {
-  const mine = st.lessons.filter((l) => l.status === 'upcoming' && l.date === date && l.id !== excludeId).map((l) => ({ ...l, mine: true }));
+  const mine = st.lessons.filter((l) => HOLDS.includes(l.status) && l.date === date && l.id !== excludeId).map((l) => ({ ...l, mine: true }));
   return [...OTHERS.filter((o) => o.date === date), ...mine];
 }
 const instrBusy = (blocks, instr, s, d) => blocks.find((b) => b.instr === instr && ov(s, d, b.start, b.dur));
 const carBusy = (blocks, car, s, d) => blocks.find((b) => b.car === car && ov(s, d, b.start, b.dur));
-const learnerBusy = (st, date, s, d, excludeId) => st.lessons.find((l) => l.status === 'upcoming' && l.date === date && l.id !== excludeId && ov(s, d, l.start, l.dur));
+const learnerBusy = (st, date, s, d, excludeId) => st.lessons.find((l) => HOLDS.includes(l.status) && l.date === date && l.id !== excludeId && ov(s, d, l.start, l.dur));
 export const carMessage = (b, car) => `${carOf(car).name} is already booked ${fmtRange(b.start, b.dur)}. Pick another car or time.`;
 export const takenMessage = (instrId) => `Taken · ${first(instrOf(instrId).name)} is busy`;
 
@@ -58,7 +60,8 @@ export const takenMessage = (instrId) => `Taken · ${first(instrOf(instrId).name
 export function slotStatus(st, { date, start, instrIds, carId = 'auto', excludeId, dur = CAR_MIN }) {
   if (isPast(date, start)) return { state: 'past', reason: 'Passed' };
   if (!inHours(start, dur)) return { state: 'out', reason: 'Outside 6 AM to 8 PM' };
-  if (learnerBusy(st, date, start, dur, excludeId)) return { state: 'mine', reason: 'Your lesson' };
+  const lb = learnerBusy(st, date, start, dur, excludeId);
+  if (lb) return { state: 'mine', reason: lb.status === 'late' ? 'Late cancel · counts as booked' : 'Your lesson' };
   const blocks = blocksOn(st, date, excludeId);
   const free = instrIds.filter((id) => !instrBusy(blocks, id, start, dur));
   if (!free.length) return { state: 'taken', reason: instrIds.length === 1 ? takenMessage(instrIds[0]) : 'Taken · no woman instructor free' };
@@ -88,12 +91,21 @@ export function womanMessage(st, { date, start, excludeId }) {
 export function bookingProblem(st, { date, start, instr, car, excludeId }) {
   if (!inHours(start, CAR_MIN)) return 'Lessons run 6:00 AM to 8:00 PM and must end by 8 PM.';
   if (isPast(date, start)) return 'That time has already passed. Pick a later slot.';
-  if (learnerBusy(st, date, start, CAR_MIN, excludeId)) return 'You already have a lesson at that time.';
+  const lb = learnerBusy(st, date, start, CAR_MIN, excludeId);
+  if (lb) return lb.status === 'late' ? 'That slot counts as booked because you cancelled it late. Pick another time.' : 'You already have a lesson at that time.';
   const blocks = blocksOn(st, date, excludeId);
   if (instrBusy(blocks, instr, start, CAR_MIN)) return takenMessage(instr);
   const b = carBusy(blocks, car, start, CAR_MIN);
   if (b) return carMessage(b, car);
   return '';
+}
+
+/* the car to use for a move: keep the same car if it is free, else any free car of the learner's kind */
+export function pickCar(st, { date, start, car, excludeId }) {
+  const blocks = blocksOn(st, date, excludeId);
+  if (car && car !== 'auto' && !carBusy(blocks, car, start, CAR_MIN)) return car;
+  const kind = vehicleKind(st), c = CARS.find((x) => x.kind === kind && !carBusy(blocks, x.id, start, CAR_MIN));
+  return c ? c.id : null;
 }
 
 /* ---------- rule 3: cancel or move ---------- */
@@ -111,7 +123,8 @@ export function cancelInfo(l) {
   };
 }
 export const doneCount = (st) => st.lessons.filter((l) => l.status === 'done').length;
-export const maxLeft = (st) => st.learner.total - doneCount(st);   // lessons left can never be more than this
+export const usedCount = (st) => st.lessons.filter((l) => l.status === 'done' || l.status === 'late' || l.status === 'noshow').length;
+export const maxLeft = (st) => st.learner.total - usedCount(st);   // done and late-cancelled lessons are used for good   // lessons left can never be more than this
 
 /* ---------- rule 5: course complete ---------- */
 export const courseComplete = (st) => st.left <= 0;

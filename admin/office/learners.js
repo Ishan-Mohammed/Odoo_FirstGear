@@ -1,5 +1,6 @@
 /* Learners: filterable table and the learner profile (Overview, Documents, Lessons, Payments, Licence, Notes). */
 import * as A from '../aapi.js';
+import * as SYNC from '../../sync.js';
 import * as D from '../adata.js';
 import * as AR from '../arules.js';
 import * as LR from '../../learner/rules.js';
@@ -56,7 +57,7 @@ export const view = {
         <div class="card rise ${l.due ? 'card--due' : ''}"><span class="eyebrow">Balance</span><b class="big">${inr(l.due)}</b>${l.due ? `<small class="plan">${AR.planLine(l.paid, l.due)}</small>` : bdg('Paid in full', 'ok', 'check')}</div></div>
         ${l.skills && l.skills.length ? `<div class="card rise"><span class="eyebrow">Skills</span><ul class="skbars">${l.skills.map(([n, v]) => `<li><span>${esc(n)}</span><span class="lbar"><i style="width:${v}%"></i></span><b>${v}%</b></li>`).join('')}</ul></div>` : ''}
         <div class="card rise"><span class="eyebrow">Profile</span><dl class="dl"><dt>Phone</dt><dd>${esc(l.phone)}</dd><dt>Area</dt><dd>${esc(l.area)}, Pune</dd><dt>Instructor</dt><dd>${esc(iname(l.instr))}${l.women ? ' · ' + bdg('Prefers a woman instructor', 'info', 'woman') : ''}</dd>${l.parent ? `<dt>Parent</dt><dd>${esc(l.parent)}</dd>` : ''}<dt>Joined</dt><dd>${esc(LR.fmtDate(l.joined))}</dd></dl></div>`,
-      documents: () => `<div class="card rise"><ul class="docs">${['ID proof', 'Address proof', 'Passport photos'].map((n, i) => `<li><div><b>${n}</b></div><div class="docs__s">${l.docs[i] === 'ok' ? bdg('Verified', 'ok', 'check') : l.docs[i] === 'up' ? bdg('Uploaded', 'info', 'upload') : bdg('Not collected', 'warn', 'info')}</div><div>${l.docs[i] === 'up' ? `<button class="btn btn--primary btn--sm" data-ver="${i}">Mark verified</button>` : ''}</div></li>`).join('')}</ul><p class="muted small">Each document is collected once. Verified documents are never asked for again.</p></div>`,
+      documents: () => `<div class="card rise"><ul class="docs">${['ID proof', 'Address proof', 'Passport photos'].map((n, i) => `<li><div><b>${n}</b></div><div class="docs__s">${l.docs[i] === 'ok' ? bdg('Verified', 'ok', 'check') : l.docs[i] === 'up' ? bdg('Uploaded', 'info', 'upload') : bdg('Not collected', 'warn', 'info')}</div><div class="docs__b">${l.docFiles && l.docFiles[['aadhaar', 'address', 'photos'][i]] ? `<button class="btn btn--ghost btn--sm" data-view="${['aadhaar', 'address', 'photos'][i]}" title="${esc(l.docFiles[['aadhaar', 'address', 'photos'][i]].name)}">View file</button>` : ''}${l.docs[i] === 'up' ? `<button class="btn btn--primary btn--sm" data-ver="${i}">Mark verified</button>` : ''}</div></li>`).join('')}</ul><p class="muted small">Each document is collected once. Verified documents are never asked for again.</p></div>`,
       lessons: () => { const h = A.lessonHistory(l.id); return `<div class="card rise">${h.length ? `<ul class="hist">${h.map((x) => `<li><b>${esc(LR.fmtDay(x.date))}</b><span>${x.start ? AR.t12(x.start) : ''}</span><span>${esc(iname(x.instr))}${x.car ? ' · ' + esc(carName(x.car)) : ''}</span>${x.status === 'late' ? bdg(AR.lateBadge, 'bad', 'warn') : x.status === 'refunded' ? bdg('Refunded · override', 'info', 'check') : x.status === 'done' ? bdg(x.no ? `Lesson ${x.no} done` : 'Done', 'ok', 'check') : bdg('Upcoming', 'info', 'clock')}</li>`).join('')}</ul>` : stateBox('empty', 'No lessons yet', 'Book the first lesson from the timetable.')}</div>`; },
       payments: () => { const ps = A.paymentsOf(l.id); return `<div class="card rise"><div class="head"><div><b>${inr(l.paid)} paid of ${inr(l.fee)}</b>${l.due ? `<p class="plan">${AR.planLine(l.paid, l.due)}</p>` : ''}</div>${l.due ? `<button class="btn btn--primary btn--sm" id="recPay">Record payment</button>` : ''}</div>${ps.length ? `<ul class="hist">${ps.map((p) => `<li><b>${esc(LR.fmtDay(p.date))}</b><span>${esc(p.desc)}</span><span>${esc(p.method)}</span><b>${inr(p.amount)}</b><a href="#/payments" data-inv="${esc(p.id)}">${esc(p.inv)}</a></li>`).join('')}</ul>` : '<p class="muted">No payments on file.</p>'}</div>`; },
       licence: () => { const ix = { docs: 0, applied: 1, wait: 2, booked: 3, passed: 4, failed: 4 }[l.stage]; const g = AR.testGate(l);
@@ -74,6 +75,11 @@ export const view = {
         $$('[data-ltab]', el).forEach((b) => b.addEventListener('click', () => { st.tab = b.dataset.ltab; draw(); })); draw();
         el.addEventListener('click', (e) => {
           const v = e.target.closest('[data-ver]'); if (v) { A.markDoc(l.id, +v.dataset.ver, 'ok'); toast('Document verified', 'ok'); ctx.refresh({ noAnim: true }); }
+          const vw = e.target.closest('[data-view]'); if (vw) {
+            const f = l.docFiles && l.docFiles[vw.dataset.view]; if (!f) return;
+            const win = window.open('', '_blank'); vw.disabled = true;
+            SYNC.docUrl(f.path).then((u) => { vw.disabled = false; if (u && win) win.location.href = u; else { if (win) win.close(); toast('Could not open the file. Try again.', 'bad'); } });
+          }
           if (e.target.closest('#recPay')) openRecordPayment({ learner: l.id, done: () => ctx.refresh({ noAnim: true }) });
         });
         $('#aParent', el).addEventListener('click', () => openParentLink(l));

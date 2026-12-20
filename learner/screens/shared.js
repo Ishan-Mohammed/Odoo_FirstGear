@@ -13,7 +13,7 @@ export function slotGrid(rows, selStart) {
     let cls = 'is-free', sub = 'Free', dis = false;
     const clash = r.state === 'free' && r.carClash;
     if (r.state === 'free' && !clash) { cls = 'is-free'; sub = 'Free'; }
-    else if (r.state === 'mine') { cls = 'is-mine'; sub = 'Your lesson'; dis = true; }
+    else if (r.state === 'mine') { cls = 'is-mine'; sub = r.reason && /Late cancel/.test(r.reason) ? 'Used · late cancel' : 'Your lesson'; dis = true; }
     else if (r.state === 'past') { cls = 'is-past'; sub = 'Passed'; dis = true; }
     else if (r.state === 'out') { cls = 'is-past'; sub = 'Closed'; dis = true; }
     else if (clash) { cls = 'is-free'; sub = 'Free'; }
@@ -59,7 +59,7 @@ export function openReschedule(l, done) {
     mount(el, close) {
       const paint = () => {
         $('#rsDates', el).innerHTML = dateStrip(date);
-        let rows = []; try { rows = api.getSlots(date, { instr: l.instr, woman: false, car: l.car, excludeId: l.id }); } catch (e) { rows = []; }
+        let rows = []; try { rows = api.getSlots(date, { instr: l.instr, woman: false, car: 'auto', excludeId: l.id }); } catch (e) { rows = []; }
         $('#rsSlots', el).innerHTML = slotGrid(rows, start);
         $('#rsGo', el).disabled = start == null;
       };

@@ -133,6 +133,8 @@ async function pullAdmin() {
     const have = new Set(a0.roster.map((r) => r.id));
     const newL = learners.filter((l) => !have.has(l.id));
     const paidUp = learners.filter((l) => { const r = a0.roster.find((x) => x.id === l.id); return r && r.id !== 'aarav' && l.paid > r.paid; });
+    const docKey = (arr, files) => arr.join() + JSON.stringify(files || {});
+    const docUp = learners.filter((l) => { const r = a0.roster.find((x) => x.id === l.id); if (!r || r.id === 'aarav') return false; const d = docsFromDb(l.docs); if (!d.any) return false; const merged = DOC_IDS.map((id, i) => d.present[id] || r.docs[i]); return docKey(merged, d.files) !== docKey(r.docs, r.docFiles); });
 
     /* enquiries and notifications */
     const haveE = new Set(a0.enquiries.map((e) => e.id));
@@ -142,16 +144,17 @@ async function pullAdmin() {
     const haveP = new Set(a0.payments.map((p) => p.id));
     const newP = pays.filter((p) => !haveP.has(p.id));
 
-    if (newL.length || paidUp.length || newE.length || newN.length || newP.length) {
+    if (newL.length || paidUp.length || docUp.length || newE.length || newN.length || newP.length) {
       A.set((a) => {
         a.live.learners += newL.length;
         newL.forEach((l) => a.roster.push({
           id: l.id, name: l.name, area: l.area || 'Pune', phone: l.phone || '', course: l.course_id || 'carlic', vehicle: l.vehicle || 'car',
           instr: l.instr_id || 'ramesh', parent: l.parent || '', women: !!l.woman_only, fee: l.fee || 0, paid: l.paid || 0, ll: l.ll_issue || null,
-          applied: !!l.ll_applied, docs: ['pend', 'pend', 'pend'], stage: l.stage || 'docs', test: null, joined: l.joined, car: l.car_id || 'car3',
+          applied: !!l.ll_applied, docs: DOC_IDS.map((id) => docsFromDb(l.docs).present[id] || 'pend'), docFiles: docsFromDb(l.docs).files, stage: l.stage || 'docs', test: null, joined: l.joined, car: l.car_id || 'car3',
           extra: 0, notes: [], retest: null, fromWebsite: true,
         }));
         paidUp.forEach((l) => { const r = a.roster.find((x) => x.id === l.id); r.paid = l.paid; });
+        docUp.forEach((l) => { const r = a.roster.find((x) => x.id === l.id), d = docsFromDb(l.docs); r.docs = DOC_IDS.map((id, i) => d.present[id] || r.docs[i]); r.docFiles = d.files; });
         newE.forEach((e) => a.enquiries.unshift({
           id: e.id, col: e.col, name: e.name, phone: e.phone || '', area: e.area || 'Pune', vehicle: e.vehicle || 'car', source: e.source,
           ll: false, pickup: '', notes: e.notes || '', trial: null, parent: e.parent || '',
@@ -196,7 +199,7 @@ async function pullLearner() {
     if (dueAmt > 0) invoices.push({ id: 'DUE-' + me.id, date: TODAY, ...split(dueAmt), amount: dueAmt, status: 'due', kind: 'course', desc: `${cname}, balance (due before test)` });
     const mapL = (x, i) => ({ id: x.id, no: null, date: x.day, start: x.start_min, dur: x.dur, instr: x.instr_id, car: x.vehicle_id, pickup: '', status: x.status, deducted: true, note: x.note && !/^No-show/i.test(x.note) ? x.note : undefined, stars: x.stars || undefined, attend: /^No-show/i.test(x.note || '') ? 'noshow' : (x.status === 'done' ? 'present' : undefined) });
     const st = LS.get(), init = st.realFor !== me.id;
-    const sig = JSON.stringify([l.name, l.fee, l.course_id, l.instr_id, lessons.map((x) => x.note + x.stars), invoices.map((i) => i.id + i.amount + i.status), lessons.map((x) => x.id + x.status + x.day + x.start_min), notifs.map((n) => n.id)]);
+    const sig = JSON.stringify([JSON.stringify(l.docs || []), l.name, l.fee, l.course_id, l.instr_id, lessons.map((x) => x.note + x.stars), invoices.map((i) => i.id + i.amount + i.status), lessons.map((x) => x.id + x.status + x.day + x.start_min), notifs.map((n) => n.id)]);
     if (!init && st.syncSig === sig) return;
     LS.set((s) => {
       if (init) {      // first visit of a real learner: an empty account, not the demo learner's history
@@ -206,6 +209,7 @@ async function pullLearner() {
           notifications: [{ id: 'nw', text: 'Welcome to FirstGear! The school office will set up your course and instructor.', when: 'Just now', read: false }] });
       }
       Object.assign(s.learner, { name: l.name, phone: l.phone || '', area: l.area ? `${l.area}, Pune` : 'Pune', pickup: l.area || '', parent: l.parent || '', usual: l.instr_id || '', vehicle: l.vehicle || (COURSE(l.course_id) && COURSE(l.course_id).veh) || 'car', course: cname, fee: l.fee || 0, total, courseId: l.course_id || null });
+      { const d = docsFromDb(l.docs); s.docs.forEach((x) => { const st = d.present[x.id]; x.status = st === 'ok' ? 'verified' : st === 'up' ? 'uploaded' : 'pending'; x.file = d.files[x.id] ? d.files[x.id].name : ''; }); }
       if (l.ll_issue) { s.licence.issue = l.ll_issue; s.licence.none = false; } else { s.licence.none = true; s.licence.step = l.stage === 'applied' || l.ll_applied ? 1 : 0; }
       // lessons: database wins for ones it knows; keep any not yet saved
       const known = new Map(lessons.map((x) => [x.id, x]));
@@ -249,9 +253,24 @@ export async function pushLessonBooked(l, onReject) {
     if (error) { warn('book', error); const m = (error.message || '').toLowerCase(); onReject && onReject(m.includes('no_double') || m.includes('conflict') || m.includes('exclusion') ? 'That slot was just taken. Please pick another time.' : 'Could not save your booking. Please try again.'); }
   } catch (e) { warn('book', e); }
 }
-export async function pushLessonChanged(l) {
+export async function pushLessonChanged(l, onReject) {
   if (!learnerRef()) return;
-  try { const { error } = await sb.from('lessons').update({ status: l.status, day: l.date, start_min: l.start }).eq('id', l.id); if (error) warn('change', error); } catch (e) { warn('change', e); }
+  try {
+    const { error } = await sb.from('lessons').update({ status: l.status, day: l.date, start_min: l.start, vehicle_id: l.car }).eq('id', l.id);
+    if (error) { warn('change', error); onReject && onReject('Could not save that change. Please try again.'); }
+  } catch (e) { warn('change', e); onReject && onReject('Could not save that change. Check your connection and try again.'); }
+}
+/* move a lesson: new time first (the database checks for clashes), then record the used lesson at the old slot (late moves) */
+export async function pushLessonMoved(l, usedRow, onReject) {
+  const ref = learnerRef(); if (!ref) return;
+  try {
+    const { error } = await sb.from('lessons').update({ day: l.date, start_min: l.start, vehicle_id: l.car }).eq('id', l.id);
+    if (error) { warn('move', error); const m = (error.message || '').toLowerCase(); return onReject && onReject(m.includes('no_double') || m.includes('exclusion') ? 'That slot was just taken, so the lesson was not moved.' : 'Could not move the lesson. Please try again.'); }
+    if (usedRow) {
+      const r = await sb.from('lessons').insert({ id: usedRow.id, learner_id: ref, instr_id: usedRow.instr, vehicle_id: usedRow.car, day: usedRow.date, start_min: usedRow.start, dur: usedRow.dur, status: 'late' });
+      if (r.error) warn('move-used', r.error);
+    }
+  } catch (e) { warn('move', e); onReject && onReject('Could not move the lesson. Check your connection and try again.'); }
 }
 
 /* office changed a lesson that lives in the database (a real learner's booking) */
@@ -259,6 +278,36 @@ export async function pushLessonRow(id) {
   const l = S.get().lessons.find((x) => x.id === id); if (!l || !l.fromDb) return;
   try { const { error } = await sb.from('lessons').update({ status: l.status, day: l.date, start_min: l.start, instr_id: l.instr, vehicle_id: l.car }).eq('id', id); if (error) warn('lesson change', error); } catch (e) { warn('lesson change', e); }
 }
+
+/* ---------------- DOCUMENTS: real files in Supabase Storage, status saved on the learner row ---------------- */
+const DOC_IDS = ['aadhaar', 'address', 'photos'];
+const docsFromDb = (docs) => {
+  const arr = Array.isArray(docs) ? docs.filter((e) => e && typeof e === 'object') : [], files = {}, present = {};
+  arr.forEach((e) => { present[e.id] = e.status === 'verified' ? 'ok' : 'up'; if (e.path) files[e.id] = { path: e.path, name: e.name || e.id }; });
+  return { present, files, any: arr.length > 0 };
+};
+const DOC_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'application/pdf': 'pdf' };
+export async function uploadDoc(docId, file) {
+  const me = learnerRef(); if (!me) return { ok: false, msg: 'Please log in again.' };
+  if (!file) return { ok: false, msg: 'No file chosen.' };
+  if (!DOC_TYPES[file.type]) return { ok: false, msg: 'Choose a JPG, PNG or PDF file.' };
+  if (file.size > 5 * 1024 * 1024) return { ok: false, msg: 'That file is over 5 MB. Choose a smaller one.' };
+  const path = `${me}/${docId}-${Date.now()}.${DOC_TYPES[file.type]}`;
+  try {
+    const up = await sb.storage.from('documents').upload(path, file, { contentType: file.type, upsert: false });
+    if (up.error) { warn('upload', up.error); return { ok: false, msg: 'Could not upload the file. Please try again.' }; }
+    const r = await sb.rpc('set_doc', { p_doc: docId, p_name: file.name, p_path: path });
+    if (r.error) { warn('set_doc', r.error); return { ok: false, msg: /verified/i.test(r.error.message || '') ? 'That document is already verified.' : 'The file went up but could not be saved. Please try again.' }; }
+    return { ok: true, name: file.name };
+  } catch (e) { warn('upload', e); return { ok: false, msg: 'No connection. Check the internet and try again.' }; }
+}
+export async function pushDocStatus(learnerId, docId, status) {      // office: 'verified' or 'pending' (send back)
+  try { const { error } = await sb.rpc('verify_doc', { p_learner: learnerId, p_doc: docId, p_status: status }); if (error) { warn('verify_doc', error); return false; } return true; } catch (e) { warn('verify_doc', e); return false; }
+}
+export async function docUrl(path) {                                 // office: a link to the learner's file that works for 5 minutes
+  try { const { data, error } = await sb.storage.from('documents').createSignedUrl(path, 300); if (error) { warn('doc url', error); return null; } return data.signedUrl; } catch (e) { warn('doc url', e); return null; }
+}
+export const DOC_ORDER = DOC_IDS;
 
 /* ---------------- PUSH: office payments and enquiries ---------------- */
 export async function pushPayment(p) {
