@@ -12,6 +12,7 @@ import timetable from './timetable.js';
 import { payments, openRecordPayment } from './payments.js';
 import licence from './licence.js';
 import vehicles from './vehicles.js';
+import instructorsList from './instructors.js';
 
 const root = $('#root');
 const sess = A.me();
@@ -23,7 +24,7 @@ else boot();
 function boot() {
   startAdminSync();
   const arrive = sessionStorage.getItem('fg_arrive'); sessionStorage.removeItem('fg_arrive');
-  const NAV = [['today', 'Today', 'home'], ['enquiries', 'Enquiries', 'chat'], ['learners', 'Learners', 'users'], ['timetable', 'Timetable', 'calendar'], ['payments', 'Payments', 'receipt'], ['licence', 'Licence tracker', 'docs'], ['vehicles', 'Vehicles', 'car']];
+  const NAV = [['today', 'Today', 'home'], ['enquiries', 'Enquiries', 'chat'], ['learners', 'Learners', 'users'], ['timetable', 'Timetable', 'calendar'], ['payments', 'Payments', 'receipt'], ['licence', 'Licence tracker', 'docs'], ['vehicles', 'Vehicles', 'car'], ['instructors', 'Instructors', 'profile']];
   const logo = `<a class="logo" href="index.html" aria-label="FirstGear website"><span class="logo__mark" aria-hidden="true">1</span><span class="logo__name">First<b>Gear</b></span></a>`;
   const item = ([r, label, icon]) => `<a class="nav-i" href="#/${r}" data-r="${r}">${ic[icon]}<span>${label}</span></a>`;
   root.innerHTML = `<div class="app app--o">
@@ -36,7 +37,7 @@ function boot() {
     <main class="view" id="view" tabindex="-1"></main></div>`;
   const view = $('#view');
   const seen = new Set(JSON.parse(sessionStorage.getItem('fg_aseen') || '[]'));
-  const SCREENS = { today, enquiries: board, enrol: enrolScreen, learners: learnerList, 'learners/x': learnerView, timetable, payments, licence, vehicles };
+  const SCREENS = { today, enquiries: board, enrol: enrolScreen, learners: learnerList, 'learners/x': learnerView, timetable, payments, licence, vehicles, instructors: instructorsList };
 
   const movePill = () => $$('#sideNav, #strip').forEach((c) => {
     const p = $('.pill', c), a = $('.nav-i.is-active', c);

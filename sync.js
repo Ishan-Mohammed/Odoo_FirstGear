@@ -7,7 +7,7 @@ import { sb } from './supabase.js';
 import * as A from './admin/adata.js';
 import * as S from './instructor/data.js';
 import * as LS from './learner/store.js';
-import { fresh as freshLearner, TODAY, OTHERS } from './learner/seed.js';
+import { fresh as freshLearner, TODAY, OTHERS, INSTRUCTORS } from './learner/seed.js';
 
 /* A failed save is shown to the person (small chip, bottom left) and kept in the console, so nothing fails silently. */
 function chip(text) {
@@ -36,6 +36,34 @@ function live(name, tables, kick) {
   } catch (e) { console.warn('[FirstGear sync] realtime off', e); }
 }
 function every(ms, fn) { fn(); timers.push(setInterval(() => { if (!document.hidden) fn(); }, ms)); }
+
+/* Instructors added by the school (in the database) join every screen on this device. */
+function registerInstructors(rows) {
+  const have = S.get().instrs, add = (rows || []).filter((r) => !have[r.id]);
+  (rows || []).forEach((r) => {
+    if (!A.INSTR_NAMES[r.id]) A.INSTR_NAMES[r.id] = r.name;
+    if (r.woman && !A.WOMEN.includes(r.id)) A.WOMEN.push(r.id);
+    if (!INSTRUCTORS.some((i) => i.id === r.id)) INSTRUCTORS.push({ id: r.id, name: r.name, w: !!r.woman, fit: 85, years: r.years || 0 });
+  });
+  if (!add.length) return;
+  S.set((s) => {
+    add.forEach((r) => {
+      if (!s.cars[r.car]) { const f = (A.get().fleet || []).find((c) => c.id === r.car) || {}; s.cars[r.car] = { id: r.car, name: f.name || r.car, model: f.model || 'Car', plate: f.plate || '', status: 'ok', service: '—', insurance: '—' }; }
+      s.instrs[r.id] = { name: r.name, shift: [r.shift_start, r.shift_end], car: r.car, checkin: null, leave: [], phone: r.phone || '', years: r.years || 0, daily: [0, 0, 0, 0, 0, 0], monthBase: 0 };
+      s.notifs[r.id] = [['Welcome to FirstGear! Your lessons will appear here.', 'Just now']];
+    });
+  });
+}
+export async function loadInstructors() { try { const { data } = await sb.from('instructors').select('*'); registerInstructors(data); } catch (e) { /* offline: the built-in list still works */ } }
+/* Office / Owner: add an instructor and their login (a secure database function checks the caller's role) */
+export async function addInstructor(v) {
+  try {
+    const { data, error } = await sb.rpc('add_instructor', { p_name: v.name, p_email: v.email, p_password: v.password, p_phone: v.phone, p_years: v.years, p_woman: v.woman, p_shift: v.shift, p_car: v.car });
+    if (error) { warn('add instructor', error); return { ok: false, msg: friendlyDb(error.message) }; }
+    await loadInstructors(); return { ok: true, id: data };
+  } catch (e) { return { ok: false, msg: 'Could not reach the database. Check your internet and try again.' }; }
+}
+const friendlyDb = (m) => (/Could not find the function|schema cache/i.test(m || '') ? 'Add-instructor is not switched on in the database yet (run file 14).' : String(m || 'Could not add the instructor.').replace(/^.*?(Only |Enter |The password|An account|Pick )/, '$1'));
 
 /* lessons booked elsewhere appear in the school store; status, time and notes follow */
 const SKILL_NAMES = ['Steering', 'Clutch control', 'Gear change', 'Lane change', 'Reverse parking', 'Hill start', 'Mirrors', 'Parking'];
@@ -78,11 +106,12 @@ export async function pushLessonDone(id, noshow, note, stars) {
 /* ---------------- OFFICE and OWNER: pull ---------------- */
 async function pullAdmin() {
   try {
-    const [lr, er, nr, pr, ssr] = await Promise.all([
+    const [lr, er, nr, pr, ssr, ir] = await Promise.all([
       sb.from('learners').select('*'), sb.from('enquiries').select('*').order('created_at', { ascending: false }),
       sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(40),
-      sb.from('payments').select('*'), sb.from('lessons').select('*'),
+      sb.from('payments').select('*'), sb.from('lessons').select('*'), sb.from('instructors').select('*'),
     ]);
+    registerInstructors(ir.data);
     const learners = lr.data || [], enqs = er.data || [], notifs = nr.data || [], pays = pr.data || [], lessons = ssr.data || [];
     const a0 = A.get(), s0 = S.get(), l0 = LS.get();
 
@@ -127,7 +156,7 @@ export const startAdminSync = () => { every(3000, pullAdmin); live('admin', ['le
 
 /* ---------------- INSTRUCTOR: pull my lessons ---------------- */
 async function pullInstructor() {
-  try { const [a, b] = await Promise.all([sb.from('lessons').select('*'), sb.from('learners').select('*')]); if (!a.error && a.data) mergeSchoolLessons(a.data, b.data || []); } catch (e) { warn('pullInstructor', e); }
+  try { const [a, b, c] = await Promise.all([sb.from('lessons').select('*'), sb.from('learners').select('*'), sb.from('instructors').select('*')]); registerInstructors(c.data); if (!a.error && a.data) mergeSchoolLessons(a.data, b.data || []); } catch (e) { warn('pullInstructor', e); }
 }
 export const startInstructorSync = () => { every(3000, pullInstructor); live('instr', ['lessons', 'learners'], pullInstructor); };
 
@@ -189,6 +218,7 @@ async function pullBusy() {
   } catch (e) { warn('slots', e); }
 }
 export const startLearnerSync = () => {
+  loadInstructors();
   every(5000, async () => { await pullLearner(); await pullBusy(); });
   timers.push(setInterval(() => { if (!document.hidden) pullBusy(); }, 2500));
   live('learner', ['lessons', 'payments', 'notifications'], async () => { await pullLearner(); await pullBusy(); });

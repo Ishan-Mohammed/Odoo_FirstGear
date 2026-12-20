@@ -2,7 +2,7 @@
 import * as A from './iapi.js';
 import * as S from './data.js';
 import { hardSignOut } from '../supabase.js';
-import { startInstructorSync } from '../sync.js';
+import { startInstructorSync, loadInstructors } from '../sync.js';
 import { ic, esc, $, $$, sheet, toast, animate, tilt, skeleton, stateBox, carSvg, reduce, initials } from '../learner/ui.js';
 import today from './screens/today.js';
 import schedule from './screens/schedule.js';
@@ -16,7 +16,7 @@ const root = $('#root');
 const sess = A.me();
 let raw = null; try { raw = JSON.parse(localStorage.getItem('fg_session')); } catch (e) { /* ignore */ }
 if (!sess) location.replace(raw && raw.role === 'learner' ? 'learner.html' : 'index.html#login');
-else boot();
+else loadInstructors().then(boot);
 
 function boot() {
   startInstructorSync();

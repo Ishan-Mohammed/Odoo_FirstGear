@@ -5,6 +5,7 @@ import { OWNER } from '../adata.js';
 import { ic, esc, $, $$, toast, bdg, av, inr, kpi, table, tabs, hbars, donut, lineChart, funnel, vbars, gauge, csv, stateBox, readyBadge, licBadge, iname } from '../ashared.js';
 import { period, LABEL, SHORT } from './state.js';
 import { downloadReport } from './report.js';
+import { openAddInstructor } from '../office/instructors.js';
 
 const hero = (o, title, sub, num = true) => `<section class="ohero rise"><div><p class="ohero__k">${esc(LABEL[o.period])} · Sun 20 Dec 2026</p><h1>${title}</h1><p class="ohero__s">${sub}</p></div>
   ${num ? `<div class="ohero__n"><small>Income ${esc(SHORT[o.period])}</small><b data-count="${o.income}" data-fmt="inr">${inr(o.income)}</b></div>` : ''}</section>`;
@@ -100,6 +101,7 @@ export const instructors = {
     const o = A.owner(period()), h = o.hours;
     const totalH = h.reduce((s, x) => s + x.hours, 0), totalP = h.reduce((s, x) => s + x.pay, 0);
     const html = `${hero(o, 'Instructors', 'Hours taught, pay and how their learners are doing.', false)}
+    <div class="head rise"><div><b>Add a new instructor</b><p class="muted small">Creates their login. Only the Owner and the Office can do this.</p></div><button class="btn btn--primary" id="addI">Add instructor</button></div>
     <div class="kpis kpis--o">
       ${kpi({ label: 'Hours taught', value: totalH.toFixed(totalH % 1 ? 1 : 0) + ' h', sub: esc(LABEL[o.period]), icon: 'clock' })}
       ${kpi({ label: 'Instructor pay', count: totalP, fmt: 'inr', sub: 'Rs 300 for every hour taught', icon: 'rupee' })}
@@ -111,7 +113,7 @@ export const instructors = {
       ${card('First-time pass rate', hbars(h.map((x) => [x.name, x.pass]), { fmt: (v) => v + '%', max: 100 }))}
     </div>
     ${card('Hours and pay', table([{ h: 'Instructor', f: (x) => `<span class="who">${av(x.name)}<b>${esc(x.name)}</b></span>` }, { h: 'Hours', c: 'num', f: (x) => x.hours }, { h: 'Pay', c: 'num', f: (x) => `<b>${inr(x.pay)}</b>` }, { h: 'Lessons done, month', c: 'num', f: (x) => x.done }, { h: 'Time booked', f: (x) => `<span class="lbar"><i style="width:${x.util}%"></i></span>${x.util}%` }, { h: 'Pass rate', c: 'num', f: (x) => x.pass + '%' }], h, { cls: 'tbl--dense' }) + `<p class="more">Total ${inr(totalP)} for ${totalH.toFixed(totalH % 1 ? 1 : 0)} hours</p>`)}`;
-    return { html, mount() {} };
+    return { html, mount(el, ctx) { const b = el.querySelector('#addI'); if (b) b.addEventListener('click', () => openAddInstructor({ done: () => setTimeout(() => ctx && ctx.refresh && ctx.refresh({ noAnim: true }), 400) })); } };
   },
 };
 

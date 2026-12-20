@@ -2,6 +2,7 @@ import { TODAY } from '../seed.js';
 import { get } from '../store.js';
 import * as R from '../rules.js';
 import * as api from '../api.js';
+import { INSTRUCTORS } from '../seed.js';
 import { ic, esc, sheet, toast, $, countUp, reduce } from '../ui.js';
 import { dateStrip, slotGrid } from './shared.js';
 
@@ -25,7 +26,7 @@ function model() {
 
 function inner() {
   const m = model(), { st } = m, left = st.left, people = null;
-  const cards = (S.woman ? R.womenIds() : ['ramesh', 'sunita', 'anil', 'meera', 'vikram']).map((id) => {
+  const cards = (S.woman ? R.womenIds() : INSTRUCTORS.map((i) => i.id)).map((id) => {
     const i = R.instrOf(id);
     const busy = S.start != null && R.slotStatus(st, { date: S.date, start: S.start, instrIds: [id], carId: 'auto' }).state !== 'free';
     const on = m.ok && m.effInstr === id;
