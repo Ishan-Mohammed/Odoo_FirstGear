@@ -248,32 +248,23 @@ const shake = () => {
 function setBusy(form, on) { const b = form.querySelector('button[type=submit]'); if (b) { b.disabled = on; b.classList.toggle('is-busy', on); } }
 
 /* ---------- Remember me ----------
- * Ticked: we keep the email and the tab (Learner / Instructor / Admin) on this device and fill them in next time.
- * The password is NEVER kept by our code. We hand it to the browser's own password manager (Credential API),
- * which stores it safely and fills it in. Unticked: everything saved is removed. */
+ * Ticked: Supabase keeps the login session on this device (it refreshes the token itself), so a refresh or a later visit
+ * stays signed in. We also keep the email and the tab (Learner / Instructor / Admin) to pre-fill the form after a log out.
+ * Not ticked: the session ends once the browser has been closed for a while (see supabase.js).
+ * Passwords and tokens are never saved by our code: the browser's own autofill handles the password. */
 const REM = 'fg_remember_v1';
-async function rememberLogin(email, pw) {
+function rememberLogin(email) {
   try {
-    if ($('loginForm').elements.remember.checked) {
-      localStorage.setItem(REM, JSON.stringify({ email, role }));
-      if (window.PasswordCredential && navigator.credentials) await navigator.credentials.store(new PasswordCredential({ id: email, password: pw, name: email }));
-    } else {
-      localStorage.removeItem(REM);
-      if (navigator.credentials && navigator.credentials.preventSilentAccess) await navigator.credentials.preventSilentAccess();
-    }
-  } catch (e) { /* the browser said no: logging in still works */ }
+    if ($('loginForm').elements.remember.checked) localStorage.setItem(REM, JSON.stringify({ email, role }));
+    else localStorage.removeItem(REM);
+  } catch (e) { /* private mode: logging in still works */ }
 }
-async function fillRemembered() {
+function fillRemembered() {
   let saved = null; try { saved = JSON.parse(localStorage.getItem(REM)); } catch (e) { /* ignore */ }
   if (!saved || !saved.email) return;
   setRole(saved.role || 'learner');
   $('loginForm').elements.id.value = saved.email; $('loginForm').elements.remember.checked = true;
-  try {   // ask the browser for the saved password for this email (no pop-up if there is only one)
-    if (window.PasswordCredential && navigator.credentials) {
-      const c = await navigator.credentials.get({ password: true, mediation: 'optional' });
-      if (c && c.id === saved.email && c.password && !$('loginForm').elements.pw.value) $('loginForm').elements.pw.value = c.password;
-    }
-  } catch (e) { /* ignore */ }
+  focusField(loginForm, 'pw');
 }
 
 loginForm.addEventListener('submit', async (e) => {
@@ -313,7 +304,7 @@ loginForm.addEventListener('submit', async (e) => {
       setErr(loginForm, 'id', `This is a ${label} account. Use the ${label} tab.`); shake(); return focusField(loginForm, 'id');
     }
     try { localStorage.setItem('fg_keep', loginForm.elements.remember.checked ? '1' : '0'); localStorage.setItem('fg_alive', String(Date.now())); } catch (e) { /* private mode */ }
-    await rememberLogin(val(loginForm, 'id').toLowerCase(), loginForm.elements.pw.value);
+    rememberLogin(val(loginForm, 'id').toLowerCase());
     const first = (prof.name || '').split(' ')[0] || 'there';
     if (prof.role === 'office' || prof.role === 'owner') {
       return enterApp({ role: 'admin', kind: prof.role, id: prof.ref_id || prof.role, name: prof.name }, 'Logged in', prof.role === 'owner' ? 'Welcome, Owner!' : 'Welcome to the Front Office!', prof.role === 'owner' ? 'owner.html' : 'office.html');

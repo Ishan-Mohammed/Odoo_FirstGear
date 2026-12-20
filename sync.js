@@ -253,19 +253,24 @@ export async function pushLessonBooked(l, onReject) {
     if (error) { warn('book', error); const m = (error.message || '').toLowerCase(); onReject && onReject(m.includes('no_double') || m.includes('conflict') || m.includes('exclusion') ? 'That slot was just taken. Please pick another time.' : 'Could not save your booking. Please try again.'); }
   } catch (e) { warn('book', e); }
 }
+/* status guard: a change is applied only to a lesson that is still "upcoming" in the database, so repeating the action
+   (double tap, second device, page refresh) can never deduct or move the same lesson twice */
+const realAccount = () => { const me = learnerRef(); return !!me && LS.get().realFor === me; };
 export async function pushLessonChanged(l, onReject) {
   if (!learnerRef()) return;
   try {
-    const { error } = await sb.from('lessons').update({ status: l.status, day: l.date, start_min: l.start, vehicle_id: l.car }).eq('id', l.id);
+    const { data, error } = await sb.from('lessons').update({ status: l.status, day: l.date, start_min: l.start, vehicle_id: l.car }).eq('id', l.id).eq('status', 'upcoming').select('id');
     if (error) { warn('change', error); onReject && onReject('Could not save that change. Please try again.'); }
+    else if (Array.isArray(data) && !data.length && realAccount()) onReject && onReject('This lesson was already changed. Your screen has been refreshed.');
   } catch (e) { warn('change', e); onReject && onReject('Could not save that change. Check your connection and try again.'); }
 }
 /* move a lesson: new time first (the database checks for clashes), then record the used lesson at the old slot (late moves) */
 export async function pushLessonMoved(l, usedRow, onReject) {
   const ref = learnerRef(); if (!ref) return;
   try {
-    const { error } = await sb.from('lessons').update({ day: l.date, start_min: l.start, vehicle_id: l.car }).eq('id', l.id);
+    const { data, error } = await sb.from('lessons').update({ day: l.date, start_min: l.start, vehicle_id: l.car }).eq('id', l.id).eq('status', 'upcoming').select('id');
     if (error) { warn('move', error); const m = (error.message || '').toLowerCase(); return onReject && onReject(m.includes('no_double') || m.includes('exclusion') ? 'That slot was just taken, so the lesson was not moved.' : 'Could not move the lesson. Please try again.'); }
+    if (Array.isArray(data) && !data.length && realAccount()) return onReject && onReject('This lesson was already changed, so it was not moved.');
     if (usedRow) {
       const r = await sb.from('lessons').insert({ id: usedRow.id, learner_id: ref, instr_id: usedRow.instr, vehicle_id: usedRow.car, day: usedRow.date, start_min: usedRow.start, dur: usedRow.dur, status: 'late' });
       if (r.error) warn('move-used', r.error);
@@ -297,8 +302,14 @@ export async function uploadDoc(docId, file) {
     const up = await sb.storage.from('documents').upload(path, file, { contentType: file.type, upsert: false });
     if (up.error) { warn('upload', up.error); return { ok: false, msg: 'Could not upload the file. Please try again.' }; }
     const r = await sb.rpc('set_doc', { p_doc: docId, p_name: file.name, p_path: path });
-    if (r.error) { warn('set_doc', r.error); return { ok: false, msg: /verified/i.test(r.error.message || '') ? 'That document is already verified.' : 'The file went up but could not be saved. Please try again.' }; }
-    return { ok: true, name: file.name };
+    if (r.error) {      // not saved: remove the file we just put up, so nothing is left behind, and keep the old document as it was
+      warn('set_doc', r.error); sb.storage.from('documents').remove([path]).catch(() => {});
+      return { ok: false, msg: 'The file went up but could not be saved. Your existing document was kept. Please try again.' };
+    }
+    const oldPath = r.data;   // the file this one replaces: deleted only now that the new one is safely saved
+    if (oldPath && oldPath !== path) { try { const d = await sb.storage.from('documents').remove([oldPath]); if (d.error) warn('old file', d.error); } catch (e) { warn('old file', e); } }
+    const replaced = !!oldPath;
+    return { ok: true, name: file.name, replaced };
   } catch (e) { warn('upload', e); return { ok: false, msg: 'No connection. Check the internet and try again.' }; }
 }
 export async function pushDocStatus(learnerId, docId, status) {      // office: 'verified' or 'pending' (send back)

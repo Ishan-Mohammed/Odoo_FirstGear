@@ -52,7 +52,7 @@ export const view = {
     const wrap = (inner) => inner;
     const TABS = [['overview', 'Overview'], ['documents', 'Documents'], ['lessons', 'Lessons'], ['payments', 'Payments'], ['licence', 'Licence'], ['notes', 'Notes']];
     const panels = {
-      overview: () => `<div class="grid3"><div class="card rise"><span class="eyebrow">Lessons</span><b class="big">${l.done} <small>of ${l.total}</small></b><div class="lbar lbar--l"><i style="width:${Math.min(100, (l.done / l.total) * 100)}%"></i></div></div>
+      overview: () => `<div class="grid3"><div class="card rise"><span class="eyebrow">Lessons</span><b class="big">${l.done} <small>of ${l.total}</small></b><div class="lbar lbar--l"><i style="width:${Math.min(100, (l.done / l.total) * 100)}%"></i></div><small class="plan">${l.lessonsLeft != null ? `${l.lessonsLeft} left` : ''}${l.late ? `${l.lessonsLeft != null ? ' · ' : ''}${l.late} late cancel${l.late > 1 ? 's' : ''} counted as used` : ''}</small></div>
         <div class="card rise"><span class="eyebrow">Test readiness</span><b class="big">${l.ready}%</b>${readyBadge(AR.readyOf(l.ready))}</div>
         <div class="card rise ${l.due ? 'card--due' : ''}"><span class="eyebrow">Balance</span><b class="big">${inr(l.due)}</b>${l.due ? `<small class="plan">${AR.planLine(l.paid, l.due)}</small>` : bdg('Paid in full', 'ok', 'check')}</div></div>
         ${l.skills && l.skills.length ? `<div class="card rise"><span class="eyebrow">Skills</span><ul class="skbars">${l.skills.map(([n, v]) => `<li><span>${esc(n)}</span><span class="lbar"><i style="width:${v}%"></i></span><b>${v}%</b></li>`).join('')}</ul></div>` : ''}

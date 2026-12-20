@@ -7,6 +7,7 @@ import * as SYNC from '../sync.js';
 
 const guard = () => { if (get().demo.fail) throw new Error('Network error'); };
 const clone = (x) => JSON.parse(JSON.stringify(x));
+const warnToast = (m) => import('./ui.js').then((u) => u.toast(m, 'warn')).catch(() => {});   // the database said no: tell the learner on screen too
 const stamp = (st, text) => st.notifications.unshift({ id: 'n' + Date.now() + Math.random().toString(36).slice(2, 5), text, when: 'Just now', read: false });
 
 export function getHome() {
@@ -23,21 +24,21 @@ export function bookLesson({ date, start, instr, car, pickup }) {
   guard(); const st = get();
   const why = R.bookingProblem(st, { date, start, instr, car });
   if (why) return { ok: false, msg: why };
-  const extra = R.courseComplete(st);
+  const extra = R.courseComplete(st), noCourse = R.notEnrolled(st);
   let lesson;
   set((s) => {
-    lesson = { id: 'l' + Date.now(), no: null, date, start, dur: R.CAR_MIN, instr, car, pickup, status: 'upcoming', deducted: !extra };
+    lesson = { id: 'l' + Date.now(), no: null, date, start, dur: R.CAR_MIN, instr, car, pickup, status: 'upcoming', deducted: !extra && !noCourse };
     s.lessons.push(lesson);
     if (extra) {
       const n = s.invoices.length + 2041;
       s.invoices.push({ id: 'INV-' + n, date: TODAY, base: R.EXTRA_BASE, gst: R.EXTRA_GST, amount: R.EXTRA_TOTAL, status: 'due', kind: 'extra', desc: 'Extra lesson' });
-    } else s.left = Math.max(0, s.left - 1);
+    } else if (!noCourse) s.left = Math.max(0, s.left - 1);   // no course yet: nothing is deducted, the office adds it to the course on enrolment
     stamp(s, `Lesson booked: ${R.relDay(date)}, ${R.fmtMin(start)} with ${R.first(R.instrOf(instr).name)}`);
   });
   SYNC.pushLessonBooked(lesson, (msg) => set((s) => {   // the database said no (for example, someone else took the slot): undo here
     const i = s.lessons.findIndex((x) => x.id === lesson.id); if (i >= 0) s.lessons.splice(i, 1);
-    if (!extra) s.left = Math.min(R.maxLeft(s), s.left + 1);
-    stamp(s, msg);
+    if (!extra && !noCourse) s.left = Math.min(R.maxLeft(s), s.left + 1);
+    stamp(s, msg); warnToast(msg);
   }));
   return { ok: true, lesson, extra };
 }
@@ -51,7 +52,7 @@ export function cancelLesson(id) {
     stamp(s, info.late ? 'Late cancel · lesson used' : 'Lesson cancelled. Your lesson is back');
   });
   SYNC.pushLessonChanged(get().lessons.find((y) => y.id === id), (msg) => set((s) => {   // the database said no: undo here
-    const x = s.lessons.find((y) => y.id === id); if (x) x.status = before.status; s.left = before.left; stamp(s, msg);
+    const x = s.lessons.find((y) => y.id === id); if (x) x.status = before.status; s.left = before.left; stamp(s, msg); warnToast(msg);
   }));
   return { ok: true, late: info.late };
 }
@@ -76,7 +77,7 @@ export function moveLesson(id, { date, start }) {
   SYNC.pushLessonMoved(moved, usedRow, (msg) => set((s) => {   // the database said no: put everything back
     const x = s.lessons.find((y) => y.id === id); if (x) { x.date = old.date; x.start = old.start; x.car = old.car; }
     if (usedId) { const i = s.lessons.findIndex((y) => y.id === usedId); if (i >= 0) s.lessons.splice(i, 1); s.left = Math.min(R.maxLeft(s), s.left + 1); }
-    stamp(s, msg);
+    stamp(s, msg); warnToast(msg);
   }));
   return { ok: true, late: info.late };
 }
@@ -105,7 +106,7 @@ export function uploadDocument(id) {     // demo learner only: a pretend upload
 }
 export async function uploadDocumentFile(id, file) {     // real account: the file goes to the database storage
   guard(); const r = await SYNC.uploadDoc(id, file); if (!r.ok) return r;
-  set((s) => { const d = s.docs.find((x) => x.id === id); if (d && d.status !== 'verified') { d.status = 'uploaded'; d.file = r.name; } stamp(s, 'Document uploaded. The school office will check it soon'); });
+  set((s) => { const d = s.docs.find((x) => x.id === id); if (d) { d.status = 'uploaded'; d.file = r.name; } stamp(s, r.replaced ? 'Document replaced. The school office will check the new file' : 'Document uploaded. The school office will check it soon'); });
   return r;
 }
 export function setPickup(v) { guard(); set((s) => { s.learner.pickup = v; s.learner.area = v + ', Pune'; }); }

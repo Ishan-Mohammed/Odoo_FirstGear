@@ -35,7 +35,13 @@ function merge(r) {
       docs: ['aadhaar', 'address', 'photos'].map((k) => ({ verified: 'ok', uploaded: 'up', pending: 'pend' }[ls.docs.find((d) => d.id === k).status])), lessonsLeft: ls.left });
     if (ls.journey.testBooked) { o.stage = 'booked'; o.test = { date: ls.journey.testDate, time: 540, ready: AR.readyOf(ls.ready) }; }
     if (ls.journey.result === 'passed') o.stage = 'passed'; if (ls.journey.result === 'failed') o.stage = 'failed';
-  } else if (sl) Object.assign(o, { done: sl.done, ready: sl.ready, instr: sl.instr, notes: sl.notes, skills: sl.skills, women: sl.women || r.women });
+    o.late = ls.lessons.filter((x) => x.status === 'late').length;
+  } else {
+    if (sl) Object.assign(o, { done: sl.done, ready: sl.ready, instr: sl.instr, notes: sl.notes, skills: sl.skills, women: sl.women || r.women });
+    const mine = IA.allLessons().filter((x) => x.learner === r.id);      // same rule as the learner's own screen: done + late-cancelled + booked lessons are used
+    o.late = mine.filter((x) => x.status === 'late').length;
+    o.lessonsLeft = Math.max(0, o.total - o.done - o.late - mine.filter((x) => x.status === 'upcoming').length);
+  }
   o.due = Math.max(0, o.fee - o.paid + (o.extra || 0));
   o.ready = o.ready || 0;
   return o;

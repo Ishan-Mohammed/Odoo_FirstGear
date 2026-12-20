@@ -25,7 +25,7 @@ function model() {
 }
 
 function inner() {
-  const m = model(), { st } = m, left = st.left, people = null;
+  const m = model(), { st } = m, left = st.left, people = null, noCourse = R.notEnrolled(st);
   const cards = (S.woman ? R.womenIds() : INSTRUCTORS.map((i) => i.id)).map((id) => {
     const i = R.instrOf(id);
     const busy = S.start != null && R.slotStatus(st, { date: S.date, start: S.start, instrIds: [id], carId: 'auto' }).state !== 'free';
@@ -37,9 +37,9 @@ function inner() {
       ${st.realFor ? '' : `<span class="fit" title="How well this instructor fits your course and usual times">Fit ${i.fit}%</span>`}</button>`;
   }).join('');
   const sum = m.can ? `${R.relDay(S.date)} · ${R.fmtMin(S.start)} · ${esc(R.first(R.instrOf(m.effInstr).name))} · ${R.carOf(m.carId).name}` : 'Pick a date and a time';
-  const price = left > 0 ? `Uses 1 of your ${left} lessons` : R.extraConfirm();
+  const price = noCourse ? 'First lesson · the office confirms your course and fee' : left > 0 ? `Uses 1 of your ${left} lessons` : R.extraConfirm();
   return `
-    ${left <= 0 ? `<div class="banner banner--info" role="status">${ic.info}<span>${esc(R.extraStrip())}</span></div>` : ''}
+    ${noCourse ? `<div class="banner banner--info" role="status">${ic.info}<span>You have not joined a course yet. You can still book a first lesson now. The school office will set up your course and fee when you enrol.</span></div>` : left <= 0 ? `<div class="banner banner--info" role="status">${ic.info}<span>${esc(R.extraStrip())}</span></div>` : ''}
     ${dateStrip(S.date)}
     <div class="toggles">
       <label class="switch"><input type="checkbox" id="tWoman" ${S.woman ? 'checked' : ''}><i></i><span>${ic.woman} Woman instructor</span></label>
@@ -53,15 +53,14 @@ function inner() {
     <h2 class="h2">Instructor</h2>
     <div class="icards">${cards}</div>
     <div class="cbar" role="region" aria-label="Booking summary"><div><b>${sum}</b><small>${esc(price)}</small></div>
-      <button class="btn btn--primary" id="go" ${m.can ? '' : 'disabled'}>${left > 0 ? 'Review and confirm' : 'Review · ' + R.inr(R.EXTRA_TOTAL)}</button></div>`;
+      <button class="btn btn--primary" id="go" ${m.can ? '' : 'disabled'}>${noCourse || left > 0 ? 'Review and confirm' : 'Review · ' + R.inr(R.EXTRA_TOTAL)}</button></div>`;
 }
 
 export default {
   title: 'Book a lesson',
   render() {
     const st = get();
-    if (R.notEnrolled(st)) return { html: `<div class="head"><h1 class="h1">Book a lesson</h1></div><section class="card"><p class="eyebrow">Not enrolled yet</p><p>You have not joined a course yet, so there are no lessons to book.</p><p class="muted" style="margin-top:8px">Call or visit FirstGear Driving School. The office will enrol you, choose your instructor and set your fee. Once that is done, you can book your lessons here.</p></section>` };
-    const html = `<div class="head"><h1 class="h1">Book a lesson</h1><span class="chip chip--big" aria-live="polite"><b data-count="${st.left}">0</b> left</span></div><div id="bk">${inner()}</div>`;
+    const html = `<div class="head"><h1 class="h1">Book a lesson</h1>${R.notEnrolled(st) ? '<span class="chip chip--big">First lesson</span>' : `<span class="chip chip--big" aria-live="polite"><b data-count="${st.left}">0</b> left</span>`}</div><div id="bk">${inner()}</div>`;
     return {
       html,
       mount(el, { refresh }) {
@@ -89,17 +88,18 @@ export default {
 
 function openConfirm(refresh) {
   const m = model(); if (!m.can) return;
-  const left = m.st.left, i = R.instrOf(m.effInstr), extra = left <= 0;
+  const left = m.st.left, i = R.instrOf(m.effInstr), noCourse = R.notEnrolled(m.st), extra = !noCourse && left <= 0;
   sheet({
     title: 'Confirm your lesson', cls: 'sheet--modal',
     html: `<dl class="sum"><div><dt>When</dt><dd>${R.relDay(S.date)}, ${R.fmtRange(S.start, R.CAR_MIN)}</dd></div><div><dt>Instructor</dt><dd>${esc(i.name)}</dd></div><div><dt>Car</dt><dd>${esc(R.carLabel(m.carId))}</dd></div><div><dt>Pick-up</dt><dd>${S.pick ? esc(S.addr || 'Not set') : 'Meet at the school'}</dd></div></dl>
-      ${extra ? `<div class="infobox">${ic.info}<span><b>${esc(R.extraConfirm())}</b> (${R.inr(R.EXTRA_BASE)} + ${R.inr(R.EXTRA_GST)} GST)</span></div>` : `<div class="okbox">${ic.check}<span>This uses 1 lesson: ${left} left becomes ${left - 1} left.</span></div>`}
+      ${extra ? `<div class="infobox">${ic.info}<span><b>${esc(R.extraConfirm())}</b> (${R.inr(R.EXTRA_BASE)} + ${R.inr(R.EXTRA_GST)} GST)</span></div>` : noCourse ? `<div class="okbox">${ic.check}<span>This is your first lesson. The school office will add it to your course when you enrol.</span></div>` : `<div class="okbox">${ic.check}<span>This uses 1 lesson: ${left} left becomes ${left - 1} left.</span></div>`}
       <div class="sheet__btns"><button class="btn btn--ghost" data-x>Back</button><button class="btn btn--primary" id="yes" data-autofocus>${extra ? 'Confirm · ' + R.inr(R.EXTRA_TOTAL) : 'Confirm booking'}</button></div>`,
     mount(el, close) {
-      $('#yes', el).addEventListener('click', () => {
+      $('#yes', el).addEventListener('click', (ev) => {
+        const yes = ev.currentTarget; if (yes.disabled) return; yes.disabled = true;      // one tap, one booking
         let r;
         try { r = api.bookLesson({ date: S.date, start: S.start, instr: m.effInstr, car: m.carId, pickup: S.pick ? S.addr || get().learner.pickup : 'School' }); }
-        catch (e) { toast('Could not book. Check your connection and retry.', 'bad'); return; }
+        catch (e) { yes.disabled = false; toast('Could not book. Check your connection and retry.', 'bad'); return; }
         if (!r.ok) { close(); toast(r.msg, 'warn'); refresh({ keep: true }); return; }
         $('.sheet__body', el).innerHTML = `<div class="success"><svg viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" fill="none" stroke="var(--success)" stroke-width="3" class="success__c"/><path d="M15 27l8 8 15-17" fill="none" stroke="var(--success)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" class="success__t"/></svg>
           <h3>Lesson booked</h3><p>${R.relDay(S.date)}, ${R.fmtMin(S.start)} with ${esc(R.first(i.name))}${r.extra ? ` · ${R.inr(R.EXTRA_TOTAL)} added to Bills` : ''}</p></div>`;

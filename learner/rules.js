@@ -127,7 +127,7 @@ export const usedCount = (st) => st.lessons.filter((l) => l.status === 'done' ||
 export const maxLeft = (st) => st.learner.total - usedCount(st);   // done and late-cancelled lessons are used for good   // lessons left can never be more than this
 
 /* ---------- rule 5: course complete ---------- */
-export const courseComplete = (st) => st.left <= 0;
+export const courseComplete = (st) => !notEnrolled(st) && st.left <= 0;   // only an enrolled learner can run out of lessons
 export const extraStrip = () => `Course complete · extra lessons are ${inr(EXTRA_BASE)} each (+${inr(EXTRA_GST)} GST)`;
 export const extraConfirm = () => `${inr(EXTRA_TOTAL)} will be charged`;
 

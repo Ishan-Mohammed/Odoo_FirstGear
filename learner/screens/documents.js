@@ -11,7 +11,7 @@ export default {
     const html = `<div class="head"><h1 class="h1">Documents</h1><span class="chip chip--big">${got} of ${st.docs.length} received</span></div>
       <p class="muted">${ver} verified. Upload once and we keep it for your licence forms.</p>
       <ul class="docs">${st.docs.map((d) => { const [k, i, t] = BADGE[d.status]; return `<li class="card doc" data-id="${d.id}"><div class="doc__a"><span class="doc__i">${ic.docs}</span><div><b>${esc(d.name)}</b><em class="badge badge--${k}">${i} ${t}</em>${d.file ? `<small class="muted">${esc(d.file)}</small>` : ''}</div></div>
-        ${d.status === 'verified' ? '<span class="doc__ok">' + ic.check + '</span>' : `<button class="btn btn--ghost" data-up="${d.id}">${ic.upload} ${d.status === 'pending' ? 'Upload' : 'Replace'}</button>`}
+        ${d.status === 'verified' && !st.realFor ? '<span class="doc__ok">' + ic.check + '</span>' : `<button class="btn btn--ghost" data-up="${d.id}">${ic.upload} ${d.status === 'pending' ? 'Upload' : 'Replace'}</button>`}
         <div class="upl" hidden><div class="bar"><i></i></div><small></small></div></li>`; }).join('')}</ul>`;
     return {
       html,
@@ -25,7 +25,7 @@ export default {
             const b = cur, row = b.closest('.doc'), u = $('.upl', row), bar = $('.bar i', u), small = $('small', u);
             b.disabled = true; u.hidden = false; bar.style.width = '35%'; small.textContent = `Uploading ${f.name}...`;
             let r; try { r = await api.uploadDocumentFile(b.dataset.up, f); } catch (err) { r = { ok: false, msg: 'Upload failed. Try again.' }; }
-            if (r.ok) { bar.style.width = '100%'; small.textContent = 'Done'; toast('Document uploaded'); refresh({ keep: true }); }
+            if (r.ok) { bar.style.width = '100%'; small.textContent = 'Done'; toast(r.replaced ? 'Document replaced' : 'Document uploaded'); refresh({ keep: true }); }
             else { b.disabled = false; u.hidden = true; toast(r.msg || 'Upload failed. Try again.', 'bad'); }
           });
           return;
