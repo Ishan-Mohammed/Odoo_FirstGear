@@ -3,6 +3,7 @@ import * as A from './iapi.js';
 import * as S from './data.js';
 import { hardSignOut } from '../supabase.js';
 import { startInstructorSync, loadInstructors, onInstructorData } from '../sync.js';
+import { whenOf } from '../time.js';
 import { ic, esc, $, $$, sheet, toast, animate, tilt, skeleton, stateBox, carSvg, reduce, initials } from '../learner/ui.js';
 import today from './screens/today.js';
 import schedule from './screens/schedule.js';
@@ -87,7 +88,7 @@ function boot() {
   /* ---------- bell: dropdown on desktop, bottom sheet on mobile ---------- */
   function updateBell() { const n = A.unread(iid); const d = $('#bellDot'); d.hidden = !n; d.textContent = n > 9 ? '9+' : n; $('#bell').setAttribute('aria-label', n ? `Notifications, ${n} unread` : 'Notifications'); }
   S.subscribe(updateBell);
-  const notesHtml = () => { const list = A.notifsOf(iid); return `${list.length ? `<ul class="notes">${list.map((n) => `<li class="${n.read ? '' : 'is-new'}">${ic.bell}<div><p>${esc(n.text)}</p><small>${esc(n.when)}</small></div></li>`).join('')}</ul>` : stateBox('empty', 'All caught up', 'New alerts will show up here.')}<div class="sheet__btns"><button class="btn btn--ghost" id="allRead" ${A.unread(iid) ? '' : 'disabled'}>${ic.check} Mark all as read</button></div>`; };
+  const notesHtml = () => { const list = A.notifsOf(iid); return `${list.length ? `<ul class="notes">${list.map((n) => `<li class="${n.read ? '' : 'is-new'}">${ic.bell}<div><p>${esc(n.text)}</p><small>${esc(whenOf(n))}</small></div></li>`).join('')}</ul>` : stateBox('empty', 'All caught up', 'New alerts will show up here.')}<div class="sheet__btns"><button class="btn btn--ghost" id="allRead" ${A.unread(iid) ? '' : 'disabled'}>${ic.check} Mark all as read</button></div>`; };
   const desktop = () => matchMedia('(min-width: 1024px)').matches;
   const drop = $('#drop');
   const closeDrop = () => { drop.hidden = true; $('#bell').setAttribute('aria-expanded', 'false'); };

@@ -1,4 +1,5 @@
 /* Demo data. The clock is fixed so every rule can be shown live: it is always Sunday 20 Dec 2026, 10:00 AM IST. */
+import { seedAt } from '../time.js';
 export const TODAY = '2026-12-20';
 /* The app's "now": TODAY's date with the REAL time of day in India (IST). It keeps ticking, so cancel and
    reschedule cut-offs (3 hours before a lesson) and "that time has passed" follow the real clock. */
@@ -108,8 +109,8 @@ export function fresh() {
     journey: { stage: 'wait', testBooked: false, testDate: null, result: null, rated: false, changed: null },
     practice: { best: null, attempts: 0 },
     notifications: [
-      { id: 'n1', text: 'Reminder: Tomorrow 7:00 AM lesson with Ramesh', when: 'Today, 9:00 AM', read: false },
-      { id: 'n2', text: 'Your Aadhaar card was verified', when: '4 Dec', read: true },
+      { id: 'n1', text: 'Reminder: Tomorrow 7:00 AM lesson with Ramesh', when: '', at: seedAt(TODAY, '9:00 AM'), read: false },
+      { id: 'n2', text: 'Your Aadhaar card was verified', when: '', at: Date.parse('2026-12-04T11:00:00+05:30'), read: true },
     ],
     demo: { fail: false },
   };

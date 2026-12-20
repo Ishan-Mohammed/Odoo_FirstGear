@@ -1,6 +1,7 @@
 /* Shared pieces for the office and owner screens: icons, badges, tables, drawer, charts, router. */
 import { ic, esc, sheet, toast, initials, stateBox, skeleton, animate, tilt, reduce, $, $$, carSvg, stars } from '../learner/ui.js';
 import * as AR from './arules.js';
+import { INSTR_NAMES } from './adata.js';
 export { ic, esc, sheet, toast, initials, stateBox, skeleton, animate, tilt, reduce, $, $$, carSvg, stars };
 
 const P = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
@@ -107,5 +108,5 @@ export function startRouter({ view, resolve, onShow, suffix, seen, arrive, onFir
   return { show };
 }
 export const lessonStatusBadge = (l) => (l.status === 'late' ? bdg(AR.lateBadge, 'bad', 'warn') : l.status === 'refunded' ? bdg('Refunded · override', 'info', 'check') : l.status === 'done' ? bdg('Done', 'ok', 'check') : l.carWait || l.coverWait ? bdg('Waiting', 'warn', 'clock') : bdg('Upcoming', 'info', 'clock'));
-export const iname = (id) => ({ ramesh: 'Ramesh Jadhav', sunita: 'Sunita Pawar', anil: 'Anil Gaikwad', meera: 'Meera Kulkarni' }[id] || id);
+export const iname = (id) => INSTR_NAMES[id] || id;
 export const csv = (name, rows) => { const text = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n'); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = name; document.body.append(a); a.click(); a.remove(); };

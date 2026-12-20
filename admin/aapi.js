@@ -9,7 +9,7 @@ import * as LR from '../learner/rules.js';
 import * as AR from './arules.js';
 import { TODAY } from '../learner/seed.js';
 import * as SYNC from '../sync.js';
-import { COURSES, GOV_FEE, EXTRA, INSTR_NAMES, OWNER } from './adata.js';
+import { COURSES, GOV_FEE, EXTRA, INSTR_NAMES, INACTIVE, OWNER } from './adata.js';
 
 export const NOW = A.NOW_MIN;
 const failOn = () => sessionStorage.getItem('fg_afail') === '1';
@@ -22,7 +22,7 @@ const guardEdit = () => { if (!AR.can(kind(), 'edit')) throw new Error('The owne
 export const inr = AR.inr;
 const addDays = LR.addDays;
 const iname = (id) => INSTR_NAMES[id] || id;
-const adminNote = (kindN, text) => A.set((a) => { a.notifs.unshift({ id: 'a' + (++a.seq), kind: kindN, text, when: 'Just now', read: false }); });
+const adminNote = (kindN, text) => A.set((a) => { a.notifs.unshift({ id: 'a' + (++a.seq), kind: kindN, text, when: '', at: Date.now(), read: false }); });
 const instrNote = (iid, text) => IA.notifyInstr(iid, text);
 
 /* ---------- learners: one merged record each ---------- */
@@ -98,7 +98,7 @@ export function recordPayment({ learner, amount, method }) {
       if (rest >= i.amount) { i.status = 'paid'; i.method = method; i.paidOn = TODAY; rest -= i.amount; }
       else if (rest > 0) { const sp = AR.split(i.amount - rest); s.invoices.push({ id: 'INV-' + (2070 + s.invoices.length), date: TODAY, ...AR.split(rest), amount: rest, status: 'paid', method, paidOn: TODAY, kind: 'course', desc: 'Part payment recorded by the office' }); i.amount -= rest; i.base = sp.base; i.gst = sp.gst; rest = 0; }
     });
-    s.notifications.unshift({ id: 'n' + Date.now(), text: `Payment of ${inr(amount)} received by the office (${method}). Thank you`, when: 'Just now', read: false });
+    s.notifications.unshift({ id: 'n' + Date.now(), text: `Payment of ${inr(amount)} received by the office (${method}). Thank you`, when: '', at: Date.now(), read: false });
   });
   return { ok: true, ...rec, learner: l, method };
 }
@@ -120,7 +120,7 @@ export function bookTest(id, date, time = 540) {
   if (date <= TODAY) return { ok: false, msg: 'Pick a test date after today.' };
   A.set((a) => { const x = a.roster.find((r) => r.id === id); x.stage = 'booked'; x.test = { date, time, ready: AR.readyOf(l.ready) }; });
   SYNC.pushLearnerStage(id);
-  if (id === 'aarav') LS.set((s) => { s.journey.testBooked = true; s.journey.testDate = date; s.notifications.unshift({ id: 'n' + Date.now(), text: `RTO test booked for ${LR.fmtDate(date)}`, when: 'Just now', read: false }); });
+  if (id === 'aarav') LS.set((s) => { s.journey.testBooked = true; s.journey.testDate = date; s.notifications.unshift({ id: 'n' + Date.now(), text: `RTO test booked for ${LR.fmtDate(date)}`, when: '', at: Date.now(), read: false }); });
   return { ok: true, warn: g.warn };
 }
 export function markResult(id, res) {
@@ -169,7 +169,7 @@ export function bookTrial(id, date, time) {
   const start = typeof time === 'number' ? time : (+String(time || '8:00').split(':')[0]) * 60 + (+String(time || '8:00').split(':')[1] || 0);
   const dur = AR.lessonMinutes(q.vehicle); const ctx = tctx();
   if (!date || date <= TODAY) return { ok: false, msg: 'Pick a trial day after today.' };
-  const order = (q.women ? ['sunita', 'meera', ...AR.WOMEN.filter((w) => !['sunita', 'meera'].includes(w)), 'ramesh'] : Object.keys(S.get().instrs).filter((i) => i !== 'anil'));
+  const order = (q.women ? ['sunita', 'meera', ...AR.WOMEN.filter((w) => !['sunita', 'meera'].includes(w)), 'ramesh'] : Object.keys(S.get().instrs).filter((i) => i !== 'anil')).filter((i) => !INACTIVE.has(i));
   let pick = null, msg = '';
   for (const iid of order) {
     const car = q.vehicle === 'scooter' ? null : S.get().instrs[iid].car;
@@ -186,7 +186,7 @@ export function enrol(f) {
   guardEdit(); guard();
   const c = COURSES.find((x) => x.id === f.course); if (!c) return { ok: false, msg: 'Pick a course.' };
   const st = S.get(); const counts = {}; A.get().roster.forEach((r) => { counts[r.instr] = (counts[r.instr] || 0) + 1; });
-  const pool = (f.women ? AR.WOMEN : Object.keys(st.instrs).filter((i) => i !== 'anil')).filter((i) => !R.leaveDays(st.instrs[i], TODAY)); const instr = pool.sort((a, b) => (counts[a] || 0) - (counts[b] || 0))[0] || 'ramesh';
+  const pool = (f.women ? AR.WOMEN : Object.keys(st.instrs).filter((i) => i !== 'anil')).filter((i) => !INACTIVE.has(i)).filter((i) => !R.leaveDays(st.instrs[i], TODAY)); const instr = pool.sort((a, b) => (counts[a] || 0) - (counts[b] || 0))[0] || 'ramesh';
   const web = A.get().roster.find((r) => r.fromWebsite && r.name.trim().toLowerCase() === f.name.trim().toLowerCase());   // a website signup: fill in their record instead of making a second one
   let id = web ? web.id : AR.slug(f.name); if (!web && A.get().roster.some((r) => r.id === id)) id += '-' + (A.get().seq + 1);
   const pay = f.plan === 'full' ? c.price : Math.ceil(c.price / 2 / 50) * 50;
@@ -275,7 +275,7 @@ export function reassignLesson(id, instr) {
 export function refundLesson(id, reason) {
   guardEdit(); const bad = AR.refundProblem(reason); if (bad) return { ok: false, msg: bad };
   const l = lessonInfo(id);
-  if (l.src) LS.set((s) => { Object.assign(s.lessons.find((y) => y.id === l.src), { status: 'refunded', refundReason: reason }); s.left = Math.min(LR.maxLeft(s), s.left + 1); s.notifications.unshift({ id: 'n' + Date.now(), text: 'The office gave your lesson back after a late cancel', when: 'Just now', read: false }); });
+  if (l.src) LS.set((s) => { Object.assign(s.lessons.find((y) => y.id === l.src), { status: 'refunded', refundReason: reason }); s.left = Math.min(LR.maxLeft(s), s.left + 1); s.notifications.unshift({ id: 'n' + Date.now(), text: 'The office gave your lesson back after a late cancel', when: '', at: Date.now(), read: false }); });
   else S.set((st) => { Object.assign(st.lessons.find((y) => y.id === id), { status: 'refunded', refundReason: reason }); });
   SYNC.pushLessonRow(id);
   return { ok: true, msg: 'Lesson refunded with an override reason' };
@@ -300,12 +300,13 @@ export function markBreakdown(carId, reason, note) {
   if (c.status !== 'ok') return { ok: false, msg: `${c.name} is already off road.` };
   const r = S.get().cars[carId] ? IA.breakCar(carId, reason, note, 'The office') : { ok: true, remaining: 0, moved: 0, waiting: 0, carNames: '', none: true };
   if (!r.ok) return r;
-  A.set((a) => { const x = a.fleet.find((f) => f.id === carId); x.status = 'off'; x.breaks.unshift([TODAY, reason]); });
+  A.set((a) => { const x = a.fleet.find((f) => f.id === carId); x.status = 'off'; x.problem = reason + (note ? ': ' + note : ''); x.breaks.unshift([TODAY, reason]); });
+  SYNC.pushVehicleStatus(carId, 'off', reason + (note ? ': ' + note : ''));      // saved in the database, so every screen and the booking page agree
   adminNote('breakdown', `${c.name} marked off road · ${reason}`);
   const msg = r.moved ? AR.movedMessage(r.topCar, r.moved) : r.remaining ? '' : `${c.name} had no more lessons today`;
   return { ...r, msg, waitMsg: r.waiting ? AR.waitMessage : '', name: c.name };
 }
-export function backOnRoad(carId) { guardEdit(); IA.restoreCar(carId); A.set((a) => { const x = a.fleet.find((f) => f.id === carId); x.status = 'ok'; }); return { ok: true }; }
+export function backOnRoad(carId) { guardEdit(); IA.restoreCar(carId); A.set((a) => { const x = a.fleet.find((f) => f.id === carId); x.status = 'ok'; x.problem = ''; }); SYNC.pushVehicleStatus(carId, 'ok'); return { ok: true }; }
 export function addFuel(carId, amount) {
   guardEdit(); amount = Math.round(+amount); if (!(amount > 0)) return { ok: false, msg: 'Enter the fuel amount in rupees.' };
   A.set((a) => { a.fleet.find((f) => f.id === carId).fuel.unshift([TODAY, amount]); });
@@ -340,7 +341,7 @@ export function today() {
 }
 export const notifs = () => A.get().notifs;
 export const unread = () => A.get().notifs.filter((n) => !n.read).length;
-export const markAllRead = () => A.set((a) => a.notifs.forEach((n) => { n.read = true; }));
+export const markAllRead = () => { A.set((a) => a.notifs.forEach((n) => { n.read = true; })); SYNC.pushNotifsRead(); };
 export const nameOfLearner = (id) => (learnerById(id) || { name: id }).name;
 
 /* ---------- demo controls ---------- */

@@ -2,7 +2,9 @@
    Aarav Deshmukh lives in the LEARNER store (learner/store.js): the instructor side reads and writes it there,
    so a note or a moved lesson shows up on both sides. */
 import { TODAY } from '../learner/seed.js';
+import { seedAt } from '../time.js';
 
+const S_ = (text, when) => [text, '', false, seedAt(TODAY, when)];   // seed notification: [text, label, read, real time]
 export const NOW_MIN = 600;                       // demo clock: 10:00 AM
 export const RATE = 300;                          // Rs per hour, every instructor
 export const SKILLS = ['Steering', 'Clutch control', 'Gear change', 'Lane change', 'Reverse parking', 'Hill start', 'Mirrors', 'Parking'];
@@ -100,11 +102,11 @@ function fresh0() {
     fines: [{ id: 'f1', car: 'car7', amount: 1000, reason: 'Red light', date: '11 Dec 2026', driver: 'Anil Gaikwad' }],
     fuel: { car3: [['18 Dec', 1200], ['14 Dec', 1150], ['9 Dec', 1250]], car5: [['19 Dec', 1100], ['15 Dec', 1050], ['10 Dec', 1180]], car7: [['8 Dec', 1300], ['3 Dec', 1220], ['28 Nov', 1260]] },
     notifs: {
-      ramesh: [['New booking: Aarav Deshmukh, Mon 21 Dec 7:00 AM', '9:40 AM'], ['Cancelled late: Kunal Mehta 11:15 AM (lesson used)', '8:45 AM'], ['Learner reassigned to you: Vikas Pawar (from Anil Gaikwad, on leave)', '8:10 AM'], ['Alert: Car 7 is off road', 'Yesterday']],
-      sunita: [['New booking: Neha Patil, Mon 21 Dec 8:30 AM', '9:30 AM'], ['Learner reassigned to you: Aditi Menon (from Anil Gaikwad, on leave)', '8:10 AM'], ['Car 5 is shared with Meera Kulkarni from 1:00 PM', 'Yesterday']],
-      meera: [['New booking: Divya Rao, Mon 21 Dec 1:45 PM', '9:15 AM'], ['Learner reassigned to you: Sameer Khan (from Anil Gaikwad, on leave)', '8:10 AM'], ['Your shift starts at 1:00 PM. Check in to Car 5 when you arrive.', '8:00 AM']],
-      vikram: [['Welcome to FirstGear. Your shift starts at 1:00 PM in Car 3.', '9:00 AM']],
-      anil: [['You are on leave 20 to 22 Dec. Your lessons were moved.', '8:00 AM'], ['Fine recorded: Rs 1,000, red light, Car 7, 11 Dec', 'Yesterday'], ['Alert: Car 7 is off road', 'Yesterday']],
+      ramesh: [S_('New booking: Aarav Deshmukh, Mon 21 Dec 7:00 AM', '9:40 AM'), S_('Cancelled late: Kunal Mehta 11:15 AM (lesson used)', '8:45 AM'), S_('Learner reassigned to you: Vikas Pawar (from Anil Gaikwad, on leave)', '8:10 AM'), S_('Alert: Car 7 is off road', 'Yesterday')],
+      sunita: [S_('New booking: Neha Patil, Mon 21 Dec 8:30 AM', '9:30 AM'), S_('Learner reassigned to you: Aditi Menon (from Anil Gaikwad, on leave)', '8:10 AM'), S_('Car 5 is shared with Meera Kulkarni from 1:00 PM', 'Yesterday')],
+      meera: [S_('New booking: Divya Rao, Mon 21 Dec 1:45 PM', '9:15 AM'), S_('Learner reassigned to you: Sameer Khan (from Anil Gaikwad, on leave)', '8:10 AM'), S_('Your shift starts at 1:00 PM. Check in to Car 5 when you arrive.', '8:00 AM')],
+      vikram: [S_('Welcome to FirstGear. Your shift starts at 1:00 PM in Car 3.', '9:00 AM')],
+      anil: [S_('You are on leave 20 to 22 Dec. Your lessons were moved.', '8:00 AM'), S_('Fine recorded: Rs 1,000, red light, Car 7, 11 Dec', 'Yesterday'), S_('Alert: Car 7 is off road', 'Yesterday')],
     },
     pings: [],            // messages for learners (shown as a count only, except Aarav who gets a real notification)
     seq: 1,

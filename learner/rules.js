@@ -34,7 +34,9 @@ export const instrOf = (id) => INSTRUCTORS.find((i) => i.id === id);
 export const carOf = (id) => CARS.find((c) => c.id === id);
 export const carLabel = (id) => { const c = carOf(id); return c ? (c.kind === 'scooter' ? `${c.name} (${c.plate})` : `${c.name} (${c.model})`) : ''; };
 export const vehicleKind = (st) => (st && st.learner && st.learner.vehicle === 'scooter' ? 'scooter' : 'car');
-export const myVehicles = (st) => CARS.filter((c) => c.kind === vehicleKind(st));
+/* a vehicle can be booked when the school has not removed it and it is not off the road (both come from the database) */
+export const usable = (c) => !!c && c.active !== false && !c.off;
+export const myVehicles = (st) => CARS.filter((c) => c.kind === vehicleKind(st) && usable(c));
 
 /* ---------- rule 1: lesson hours ---------- */
 export const inHours = (start, dur) => start >= DAY_START && start + dur <= DAY_END;
@@ -67,7 +69,7 @@ export function slotStatus(st, { date, start, instrIds, carId = 'auto', excludeI
   if (!free.length) return { state: 'taken', reason: instrIds.length === 1 ? takenMessage(instrIds[0]) : 'Taken · no woman instructor free' };
   let car = carId;
   if (carId === 'auto') {
-    const kind = vehicleKind(st), c = CARS.find((x) => x.kind === kind && !carBusy(blocks, x.id, start, dur));
+    const kind = vehicleKind(st), c = CARS.find((x) => x.kind === kind && usable(x) && !carBusy(blocks, x.id, start, dur));
     if (!c) return { state: 'taken', reason: 'Taken · no car free' };
     car = c.id;
   }
@@ -75,7 +77,8 @@ export function slotStatus(st, { date, start, instrIds, carId = 'auto', excludeI
 }
 
 /* ---------- rule 6: woman instructor ---------- */
-export const womenIds = () => INSTRUCTORS.filter((i) => i.w).map((i) => i.id);
+export const womenIds = () => INSTRUCTORS.filter((i) => i.w && i.active !== false).map((i) => i.id);
+export const activeInstructors = () => INSTRUCTORS.filter((i) => i.active !== false);
 export function nextFreeTime(st, { date, start, instrIds, carId = 'auto', excludeId }) {
   for (const s of slotStarts()) if (s > start) { const r = slotStatus(st, { date, start: s, instrIds, carId, excludeId }); if (r.state === 'free') return s; }
   return null;
@@ -103,8 +106,8 @@ export function bookingProblem(st, { date, start, instr, car, excludeId }) {
 /* the car to use for a move: keep the same car if it is free, else any free car of the learner's kind */
 export function pickCar(st, { date, start, car, excludeId }) {
   const blocks = blocksOn(st, date, excludeId);
-  if (car && car !== 'auto' && !carBusy(blocks, car, start, CAR_MIN)) return car;
-  const kind = vehicleKind(st), c = CARS.find((x) => x.kind === kind && !carBusy(blocks, x.id, start, CAR_MIN));
+  if (car && car !== 'auto' && usable(carOf(car) || {}) && !carBusy(blocks, car, start, CAR_MIN)) return car;
+  const kind = vehicleKind(st), c = CARS.find((x) => x.kind === kind && usable(x) && !carBusy(blocks, x.id, start, CAR_MIN));
   return c ? c.id : null;
 }
 

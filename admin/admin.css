@@ -185,3 +185,7 @@ body.arriving .view--o .page { animation: rise12 0.45s both; } @keyframes rise12
 /* owner top bar: keep the period switch on one row now that the menu has six items */
 .otop__r #pSeg .segx { flex-wrap: nowrap; } .otop__r #pSeg .segx button { padding: 0 12px; min-height: 40px; } .onav .nav-i { padding-left: 12px; padding-right: 12px; }
 @media (max-width: 1599px) { .otop__r #pdfBtn span, .otop__r #shareBtn span { display: none; } .otop__r #pdfBtn, .otop__r #shareBtn { width: 44px; padding: 0; justify-content: center; } }
+
+/* instructor + vehicle management */
+.row.is-off { opacity: 0.62; } .acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-left: auto; }
+.hist li.row { justify-content: space-between; }

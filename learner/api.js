@@ -8,7 +8,7 @@ import * as SYNC from '../sync.js';
 const guard = () => { if (get().demo.fail) throw new Error('Network error'); };
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const warnToast = (m) => import('./ui.js').then((u) => u.toast(m, 'warn')).catch(() => {});   // the database said no: tell the learner on screen too
-const stamp = (st, text) => st.notifications.unshift({ id: 'n' + Date.now() + Math.random().toString(36).slice(2, 5), text, when: 'Just now', read: false });
+const stamp = (st, text) => st.notifications.unshift({ id: 'n' + Date.now() + Math.random().toString(36).slice(2, 5), text, when: '', at: Date.now(), read: false });
 
 export function getHome() {
   guard(); const st = get(); const next = R.upcoming(st)[0] || null;
@@ -33,7 +33,8 @@ export function bookLesson({ date, start, instr, car, pickup }) {
       const n = s.invoices.length + 2041;
       s.invoices.push({ id: 'INV-' + n, date: TODAY, base: R.EXTRA_BASE, gst: R.EXTRA_GST, amount: R.EXTRA_TOTAL, status: 'due', kind: 'extra', desc: 'Extra lesson' });
     } else if (!noCourse) s.left = Math.max(0, s.left - 1);   // no course yet: nothing is deducted, the office adds it to the course on enrolment
-    stamp(s, `Lesson booked: ${R.relDay(date)}, ${R.fmtMin(start)} with ${R.first(R.instrOf(instr).name)}`);
+    // a real account gets this notification from the database (saved, with the exact booking time); the demo learner keeps it here
+    if (!s.realFor) stamp(s, `${noCourse ? 'Your first lesson is booked' : 'Lesson booked'}: ${R.fmtDay(date)} ${date.slice(0, 4)}, ${R.fmtRange(start, R.CAR_MIN)} · ${R.carLabel(car)} with ${R.instrOf(instr).name} · Status: Confirmed`);
   });
   SYNC.pushLessonBooked(lesson, (msg) => set((s) => {   // the database said no (for example, someone else took the slot): undo here
     const i = s.lessons.findIndex((x) => x.id === lesson.id); if (i >= 0) s.lessons.splice(i, 1);
@@ -111,7 +112,7 @@ export async function uploadDocumentFile(id, file) {     // real account: the fi
 }
 export function setPickup(v) { guard(); set((s) => { s.learner.pickup = v; s.learner.area = v + ', Pune'; }); }
 export function setUsual(id) { guard(); set((s) => { s.learner.usual = id; }); }
-export function readNotifications() { set((s) => s.notifications.forEach((n) => { n.read = true; })); }
+export function readNotifications() { set((s) => s.notifications.forEach((n) => { n.read = true; })); if (get().realFor) SYNC.pushNotifsRead(); }
 export function bookTest() {
   guard(); const st = get(); const g = R.testGate(st);
   if (g.locked) return { ok: false, msg: g.dateLock ? g.dateText : g.balText };

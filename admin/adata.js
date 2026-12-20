@@ -3,6 +3,7 @@
    payments, the full fleet and staff notifications. Lessons, cars 3/5/7, fines and instructors stay in the school store
    (instructor/data.js) and Aarav stays in the learner store, so every side sees the same facts. */
 import { TODAY } from '../learner/seed.js';
+import { seedAt } from '../time.js';
 
 export const NOW_MIN = 600;
 export const RATE = 300;
@@ -18,6 +19,7 @@ export const COURSES = [
 export const ACCOUNTS = { officepep: { id: 'officepep', kind: 'office', name: 'Office team' }, owner: { id: 'owner', kind: 'owner', name: 'Owner' } };
 export const INSTR_NAMES = { ramesh: 'Ramesh Jadhav', sunita: 'Sunita Pawar', anil: 'Anil Gaikwad', meera: 'Meera Kulkarni', vikram: 'Vikram Salunkhe' };
 export const WOMEN = ['sunita', 'meera'];
+export const INACTIVE = new Set();   // instructors the school has deactivated (filled from the database; their history stays)
 export const STAGES = [['docs', 'Documents'], ['applied', 'LL applied'], ['wait', 'Waiting'], ['booked', 'Test booked'], ['passed', 'Passed'], ['failed', 'Failed']];
 
 /* owner numbers that are fixed by the school's books. Live payments and enrolments are added on top. */
@@ -125,10 +127,10 @@ function fresh0() {
   return {
     v: 1, seq: 100, roster, enquiries, payments, fleet,
     notifs: [
-      { id: 'a1', kind: 'breakdown', text: 'Breakdown reported by Anil Gaikwad · Car 7', when: 'Yesterday', read: false },
-      { id: 'a2', kind: 'late', text: 'Late cancel · Kunal Mehta 11:15 AM · lesson used', when: '8:45 AM', read: false },
-      { id: 'a3', kind: 'doc', text: 'Document uploaded · Aarav Deshmukh · Address proof', when: '8:20 AM', read: false },
-      { id: 'a4', kind: 'licence', text: "Licence expiring · Kunal Mehta's learner licence in 9 days (29 Dec)", when: '8:00 AM', read: false },
+      { id: 'a1', kind: 'breakdown', text: 'Breakdown reported by Anil Gaikwad · Car 7', when: '', at: seedAt(TODAY, 'Yesterday'), read: false },
+      { id: 'a2', kind: 'late', text: 'Late cancel · Kunal Mehta 11:15 AM · lesson used', when: '', at: seedAt(TODAY, '8:45 AM'), read: false },
+      { id: 'a3', kind: 'doc', text: 'Document uploaded · Aarav Deshmukh · Address proof', when: '', at: seedAt(TODAY, '8:20 AM'), read: false },
+      { id: 'a4', kind: 'licence', text: "Licence expiring · Kunal Mehta's learner licence in 9 days (29 Dec)", when: '', at: seedAt(TODAY, '8:00 AM'), read: false },
     ],
     reminders: 14, duesOthers: 0, live: { income: 0, learners: 0 }, sentReminders: [], jobs: [],
   };

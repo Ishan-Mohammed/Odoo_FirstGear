@@ -3,11 +3,12 @@
  *   1) PULLS new rows from the database into those stores (every few seconds), and
  *   2) PUSHES every booking, payment and enquiry to the database.
  * Every call is wrapped so a network problem never breaks a screen. */
-import { sb } from './supabase.js';
+import { sb, hardSignOut } from './supabase.js';
 import * as A from './admin/adata.js';
 import * as S from './instructor/data.js';
 import * as LS from './learner/store.js';
-import { fresh as freshLearner, TODAY, OTHERS, INSTRUCTORS } from './learner/seed.js';
+import { fresh as freshLearner, TODAY, OTHERS, INSTRUCTORS, CARS } from './learner/seed.js';
+import * as LR from './learner/rules.js';
 
 /* A failed save is shown to the person (small chip, bottom left) and kept in the console, so nothing fails silently. */
 function chip(text) {
@@ -37,24 +38,106 @@ function live(name, tables, kick) {
 }
 function every(ms, fn) { fn(); timers.push(setInterval(() => { if (!document.hidden) fn(); }, ms)); }
 
-/* Instructors added by the school (in the database) join every screen on this device. */
-function registerInstructors(rows) {
-  const have = S.get().instrs, add = (rows || []).filter((r) => !have[r.id]);
+/* The people and vehicles the school keeps in the database (added, edited, deactivated) are mirrored into every screen on this device.
+   A screen only redraws when something really changed (a signature is compared first). */
+const staffSession = () => { const me = session(); return !!me && !!me.role && me.role !== 'learner'; };
+const instrSig = {};
+function registerInstructors(rows, emails) {
+  const cur = S.get().instrs, fresh = [], changed = [];
   (rows || []).forEach((r) => {
-    if (!A.INSTR_NAMES[r.id]) A.INSTR_NAMES[r.id] = r.name;
-    if (r.woman && !A.WOMEN.includes(r.id)) A.WOMEN.push(r.id);
-    if (!INSTRUCTORS.some((i) => i.id === r.id)) INSTRUCTORS.push({ id: r.id, name: r.name, w: !!r.woman, fit: 85, years: r.years || 0 });
+    const em = (emails && emails[r.id]) || '';
+    const sig = [r.name, r.phone, r.years, r.woman, r.shift_start, r.shift_end, r.car, r.active, em].join('|');
+    if (instrSig[r.id] === sig && cur[r.id]) return;
+    instrSig[r.id] = sig;
+    A.INSTR_NAMES[r.id] = r.name;                                                  // a renamed instructor shows the new name everywhere
+    const wi = A.WOMEN.indexOf(r.id); if (r.woman && wi < 0) A.WOMEN.push(r.id); else if (!r.woman && wi >= 0) A.WOMEN.splice(wi, 1);
+    if (r.active === false) A.INACTIVE.add(r.id); else A.INACTIVE.delete(r.id);
+    const L = INSTRUCTORS.find((i) => i.id === r.id);
+    if (L) Object.assign(L, { name: r.name, w: !!r.woman, years: r.years || 0, active: r.active !== false });
+    else INSTRUCTORS.push({ id: r.id, name: r.name, w: !!r.woman, fit: 85, years: r.years || 0, active: r.active !== false });
+    (cur[r.id] ? changed : fresh).push([r, em]);
   });
-  if (!add.length) return;
+  if (!fresh.length && !changed.length) return;
+  const carFor = (s, id) => { if (!s.cars[id]) { const f = (A.get().fleet || []).find((c) => c.id === id) || {}; s.cars[id] = { id, name: f.name || id, model: f.model || 'Car', plate: f.plate || '', status: f.status === 'off' ? 'off' : 'ok', service: '—', insurance: '—' }; } };
   S.set((s) => {
-    add.forEach((r) => {
-      if (!s.cars[r.car]) { const f = (A.get().fleet || []).find((c) => c.id === r.car) || {}; s.cars[r.car] = { id: r.car, name: f.name || r.car, model: f.model || 'Car', plate: f.plate || '', status: 'ok', service: '—', insurance: '—' }; }
-      s.instrs[r.id] = { name: r.name, shift: [r.shift_start, r.shift_end], car: r.car, checkin: null, leave: [], phone: r.phone || '', years: r.years || 0, daily: [0, 0, 0, 0, 0, 0], monthBase: 0 };
-      s.notifs[r.id] = [['Welcome to FirstGear! Your lessons will appear here.', 'Just now']];
+    fresh.forEach(([r, em]) => {
+      carFor(s, r.car);
+      s.instrs[r.id] = { name: r.name, shift: [r.shift_start, r.shift_end], car: r.car, checkin: null, leave: [], phone: r.phone || '', email: em, years: r.years || 0, active: r.active !== false, daily: [0, 0, 0, 0, 0, 0], monthBase: 0 };
+      s.notifs[r.id] = s.notifs[r.id] || [];
+    });
+    changed.forEach(([r, em]) => {
+      const x = s.instrs[r.id];
+      Object.assign(x, { name: r.name, phone: r.phone || '', years: r.years || 0, shift: [r.shift_start, r.shift_end], email: em || x.email || '', active: r.active !== false });
+      if (r.car && r.car !== x.car) { carFor(s, r.car); x.car = r.car; }
     });
   });
 }
-export async function loadInstructors() { try { const { data } = await sb.from('instructors').select('*'); registerInstructors(data); } catch (e) { /* offline: the built-in list still works */ } }
+async function instructorEmails() {        // the login email is private: only the instructor (own) and the office/owner can read it
+  if (!staffSession()) return {};
+  try { const { data } = await sb.from('profiles').select('ref_id,email').eq('role', 'instructor'); const m = {}; (data || []).forEach((p) => { if (p.ref_id) m[p.ref_id] = p.email || ''; }); return m; } catch (e) { return {}; }
+}
+export async function loadInstructors() {
+  try { const [r, em] = await Promise.all([sb.from('instructors').select('*'), instructorEmails()]); registerInstructors(r.data, em); } catch (e) { /* offline: the built-in list still works */ }
+}
+
+/* Vehicles: id, name, model, registration, type, active and on/off the road follow the database in every screen. */
+const short = (d) => (d ? `${+d.slice(8, 10)} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+d.slice(5, 7) - 1]}` : '');
+const longD = (d) => (d ? LR.fmtDate(d) : '—');
+function fleetAlert(c) {            // the paper that runs out first, if it is due within 30 days (or already past)
+  const due = (d) => d && LR.diffDays(d, TODAY) < 30, past = (d) => LR.diffDays(d, TODAY) < 0;
+  if (due(c.service)) return `${c.name} service ${past(c.service) ? 'was due' : 'due'} ${short(c.service)}`;
+  if (c.kind === 'car' && due(c.puc)) return `${c.name} pollution certificate ${past(c.puc) ? 'expired' : 'due'} ${short(c.puc)}`;
+  if (due(c.insurance)) return `${c.name} insurance ${past(c.insurance) ? 'expired' : 'expires'} ${short(c.insurance)}`;
+  return '';
+}
+let vehSig = '';
+function applyVehicles(rows) {
+  const sig = JSON.stringify(rows); if (sig === vehSig) return; vehSig = sig;
+  rows.forEach((r) => {                                                    // learner booking list (read by the booking rules)
+    let c = CARS.find((x) => x.id === r.id); if (!c) { c = { id: r.id }; CARS.push(c); }
+    Object.assign(c, { name: r.name, model: r.model || '', plate: r.plate || '', kind: r.kind, active: r.active !== false, off: r.status === 'off' });
+  });
+  A.set((a) => rows.forEach((r) => {                                       // office fleet
+    let f = a.fleet.find((x) => x.id === r.id); if (!f) { f = { id: r.id, fuel: [], svc: [], breaks: [], alert: '' }; a.fleet.push(f); }
+    Object.assign(f, { name: r.name, model: r.model || (r.kind === 'car' ? 'Car' : 'Scooter'), plate: r.plate || '', kind: r.kind, active: r.active !== false, status: r.status === 'off' ? 'off' : 'ok', problem: r.status === 'off' ? (r.problem || 'Off road') : '' });
+    if ('service_due' in r) { f.service = r.service_due || null; f.insurance = r.insurance_due || null; f.puc = r.puc_due || null; }
+    f.alert = fleetAlert(f);
+  }));
+  S.set((s) => rows.forEach((r) => {                                       // instructor / schedule store (only the vehicles it already tracks)
+    const c = s.cars[r.id]; if (!c) return;
+    Object.assign(c, { name: r.name, model: r.model || c.model, plate: r.plate || c.plate, status: r.status === 'off' ? 'off' : 'ok' });
+    if (r.status === 'off') c.problem = r.problem || c.problem || 'Off road'; else delete c.problem;
+    if ('service_due' in r) { c.service = longD(r.service_due); c.insurance = longD(r.insurance_due); }
+  }));
+  LS.set(() => {});                                                        // wake the learner screens
+}
+export async function loadVehicles() {
+  try {
+    const { data, error } = await (staffSession() ? sb.from('vehicles').select('*') : sb.rpc('fleet_public'));
+    if (!error && Array.isArray(data) && data.length) applyVehicles(data);
+  } catch (e) { /* offline: the built-in list still works */ }
+}
+const friendlyMsg = (e, fallback) => {
+  const m = (e && e.message) || '';
+  if (/Could not find the function|schema cache/i.test(m)) return 'This is not switched on in the database yet (run file 19).';
+  return m.replace(/^.*?(Only |Enter |Pick |Choose |A vehicle|Another vehicle|An account|An instructor|That |This |You can|Car |Scooter |[A-Z][a-z]+ [A-Za-z]+ (has|already))/, '$1') || fallback;
+};
+const rpc = async (name, args, what) => {
+  try { const { data, error } = await sb.rpc(name, args); if (error) { warn(what, error); return { ok: false, msg: friendlyMsg(error, 'That did not save. Please try again.') }; } return { ok: true, data }; }
+  catch (e) { return { ok: false, msg: 'Could not reach the database. Check your internet and try again.' }; }
+};
+/* office: vehicles */
+export async function addVehicle(v) { const r = await rpc('add_vehicle', { p_kind: v.kind, p_model: v.model, p_plate: v.plate, p_service: v.service || null, p_insurance: v.insurance || null, p_puc: v.puc || null, p_name: v.name || null }, 'add vehicle'); if (r.ok) await loadVehicles(); return r; }
+export async function updateVehicle(v) { const r = await rpc('update_vehicle', { p_id: v.id, p_name: v.name, p_kind: v.kind, p_model: v.model, p_plate: v.plate, p_service: v.service || null, p_insurance: v.insurance || null, p_puc: v.puc || null }, 'edit vehicle'); if (r.ok) await loadVehicles(); return r; }
+export async function setVehicleActive(id, active) { const r = await rpc('set_vehicle_active', { p_id: id, p_active: !!active }, 'vehicle in use'); if (r.ok) await loadVehicles(); return r; }
+export async function pushVehicleStatus(id, status, problem) { const r = await rpc('set_vehicle_status', { p_id: id, p_status: status, p_problem: problem || null }, 'vehicle status'); if (!r.ok) chip(r.msg); else vehSig = ''; return r; }
+/* office / owner / instructor: people */
+export async function updateInstructor(v) { const r = await rpc('update_instructor', { p_id: v.id, p_name: v.name, p_phone: v.phone, p_email: v.email, p_years: v.years, p_woman: !!v.woman, p_shift: v.shift, p_car: v.car }, 'edit instructor'); if (r.ok) { Object.keys(instrSig).forEach((k) => delete instrSig[k]); await loadInstructors(); } return r; }
+export async function updateMyProfile(v) { const r = await rpc('update_my_profile', { p_name: v.name, p_phone: v.phone, p_email: v.email, p_years: v.years }, 'edit profile'); if (r.ok) { try { const ss = JSON.parse(localStorage.getItem('fg_session') || 'null'); if (ss && ss.role === 'instructor') { ss.name = v.name; localStorage.setItem('fg_session', JSON.stringify(ss)); } } catch (e) { /* private mode */ } Object.keys(instrSig).forEach((k) => delete instrSig[k]); await loadInstructors(); } return r; }
+export async function setInstructorActive(id, active) { const r = await rpc('set_instructor_active', { p_id: id, p_active: !!active }, 'instructor active'); if (r.ok) { Object.keys(instrSig).forEach((k) => delete instrSig[k]); await loadInstructors(); } return r; }
+/* read state: opening the bell marks the saved notifications as read in the database too (RLS limits this to your own) */
+export async function pushNotifsRead() { try { const { error } = await sb.from('notifications').update({ read: true }).eq('read', false); if (error) warn('mark read', error); } catch (e) { warn('mark read', e); } }
+
 /* Office: get (or renew) the private parent-progress link for a learner */
 export async function parentLink(learnerId, renew = false) {
   try {
@@ -120,12 +203,13 @@ export async function pushLessonDone(id, noshow, note, stars) {
 /* ---------------- OFFICE and OWNER: pull ---------------- */
 async function pullAdmin() {
   try {
-    const [lr, er, nr, pr, ssr, ir] = await Promise.all([
+    const [lr, er, nr, pr, ssr, ir, em, vr] = await Promise.all([
       sb.from('learners').select('*'), sb.from('enquiries').select('*').order('created_at', { ascending: false }),
       sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(40),
-      sb.from('payments').select('*'), sb.from('lessons').select('*'), sb.from('instructors').select('*'),
+      sb.from('payments').select('*'), sb.from('lessons').select('*'), sb.from('instructors').select('*'), instructorEmails(), sb.from('vehicles').select('*'),
     ]);
-    registerInstructors(ir.data);
+    if (Array.isArray(vr.data) && vr.data.length) applyVehicles(vr.data);   // vehicles first: instructors may use a car added a moment ago
+    registerInstructors(ir.data, em);
     const learners = lr.data || [], enqs = er.data || [], notifs = nr.data || [], pays = pr.data || [], lessons = ssr.data || [];
     const a0 = A.get(), s0 = S.get(), l0 = LS.get();
 
@@ -159,7 +243,7 @@ async function pullAdmin() {
           id: e.id, col: e.col, name: e.name, phone: e.phone || '', area: e.area || 'Pune', vehicle: e.vehicle || 'car', source: e.source,
           ll: false, pickup: '', notes: e.notes || '', trial: null, parent: e.parent || '',
         }));
-        newN.slice().reverse().forEach((n) => a.notifs.unshift({ id: 'db' + n.id, kind: n.kind || 'info', text: n.body, when: 'Just now', read: !!n.read }));
+        newN.slice().reverse().forEach((n) => a.notifs.unshift({ id: 'db' + n.id, kind: n.kind || 'info', text: n.body, when: '', at: Date.parse(n.created_at), read: !!n.read }));
         newP.forEach((p) => a.payments.unshift({
           id: p.id, date: p.paid_on, learner: p.learner_id, amount: p.amount, method: p.method, course: p.course_id, desc: p.descr || '', inv: p.invoice_id || '', govt: !!p.govt_fee,
         }));
@@ -169,15 +253,31 @@ async function pullAdmin() {
     mergeSchoolLessons(lessons, learners);
   } catch (e) { warn('pullAdmin', e); }
 }
-export const startAdminSync = () => { every(3000, pullAdmin); live('admin', ['lessons', 'payments', 'learners', 'enquiries', 'notifications'], pullAdmin); };
+export const startAdminSync = () => { every(3000, pullAdmin); live('admin', ['lessons', 'payments', 'learners', 'enquiries', 'notifications', 'vehicles', 'instructors'], pullAdmin); };
 
 /* ---------------- INSTRUCTOR: pull my lessons ---------------- */
 let onInstrChange = null;
 export const onInstructorData = (f) => { onInstrChange = f; };      // the instructor screen redraws itself when a new booking arrives
 async function pullInstructor() {
-  try { const [a, b, c] = await Promise.all([sb.from('lessons').select('*'), sb.from('learners').select('*'), sb.from('instructors').select('*')]); registerInstructors(c.data); if (!a.error && a.data && mergeSchoolLessons(a.data, b.data || []) && onInstrChange) onInstrChange(); } catch (e) { warn('pullInstructor', e); }
+  try {
+    const me = session();
+    const [a, b, c, em, nr, vr] = await Promise.all([sb.from('lessons').select('*'), sb.from('learners').select('*'), sb.from('instructors').select('*'), instructorEmails(),
+      sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(40), sb.from('vehicles').select('*')]);
+    if (Array.isArray(vr.data) && vr.data.length) applyVehicles(vr.data);
+    registerInstructors(c.data, em);
+    let redraw = false;
+    const mine = me && me.id && (c.data || []).find((r) => r.id === me.id);
+    if (mine && mine.active === false) { try { localStorage.setItem('fg_deactivated', '1'); } catch (e) { /* ignore */ } hardSignOut(); location.href = 'index.html'; return; }
+    /* saved notifications (new bookings, office messages) join this instructor's bell, with the time they were really made */
+    if (me && me.id && Array.isArray(nr.data)) {
+      const have = new Set((S.get().notifs[me.id] || []).map((n) => n[4]).filter(Boolean)), fresh = nr.data.filter((n) => !have.has('db' + n.id));
+      if (fresh.length) { S.set((st) => { st.notifs[me.id] = st.notifs[me.id] || []; fresh.slice().reverse().forEach((n) => st.notifs[me.id].unshift([n.body, '', !!n.read, Date.parse(n.created_at), 'db' + n.id])); }); redraw = true; }
+    }
+    if (!a.error && a.data && mergeSchoolLessons(a.data, b.data || [])) redraw = true;
+    if (redraw && onInstrChange) onInstrChange();
+  } catch (e) { warn('pullInstructor', e); }
 }
-export const startInstructorSync = () => { every(2000, pullInstructor); live('instr', ['lessons', 'learners'], pullInstructor); };
+export const startInstructorSync = () => { every(2000, pullInstructor); live('instr', ['lessons', 'learners', 'notifications', 'vehicles', 'instructors'], pullInstructor); };
 
 /* ---------------- LEARNER: pull my own lessons ---------------- */
 const COURSE = (id) => A.COURSES.find((c) => c.id === id);
@@ -190,6 +290,7 @@ async function pullLearner() {
       sb.from('lessons').select('*').eq('learner_id', me.id),
       sb.from('payments').select('*').eq('learner_id', me.id),
       sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(30),
+      loadInstructors(), loadVehicles(),      // names, availability and the fleet follow the database
     ]);
     const l = lr.data; if (!l || ser.error) return;
     const lessons = ser.data || [], pays = pr.data || [], notifs = nr.data || [];
@@ -206,7 +307,7 @@ async function pullLearner() {
         const b = freshLearner();
         Object.assign(s, b, { realFor: me.id, lessons: [], invoices: [], skills: b.skills.map(([n]) => [n, 0]), ready: 0, licence: { issue: l.ll_issue || TODAY, none: !l.ll_issue },
           docs: b.docs.map((d) => ({ ...d, status: 'pending' })), journey: { stage: 'wait', testBooked: false, testDate: null, result: null, rated: false, changed: null },
-          notifications: [{ id: 'nw', text: 'Welcome to FirstGear! The school office will set up your course and instructor.', when: 'Just now', read: false }] });
+          notifications: [] });
       }
       Object.assign(s.learner, { name: l.name, phone: l.phone || '', area: l.area ? `${l.area}, Pune` : 'Pune', pickup: l.area || '', parent: l.parent || '', usual: l.instr_id || '', vehicle: l.vehicle || (COURSE(l.course_id) && COURSE(l.course_id).veh) || 'car', course: cname, fee: l.fee || 0, total, courseId: l.course_id || null });
       { const d = docsFromDb(l.docs); s.docs.forEach((x) => { const st = d.present[x.id]; x.status = st === 'ok' ? 'verified' : st === 'up' ? 'uploaded' : 'pending'; x.file = d.files[x.id] ? d.files[x.id].name : ''; }); }
@@ -220,7 +321,7 @@ async function pullLearner() {
       s.left = Math.max(0, total - s.lessons.filter((x) => x.status !== 'cancelled' && x.status !== 'refunded').length);
       s.invoices = invoices.concat(s.invoices.filter((i) => i.kind === 'extra'));
       const haveN = new Set(s.notifications.map((n) => n.id));
-      notifs.slice().reverse().forEach((n) => { if (!haveN.has('db' + n.id)) s.notifications.unshift({ id: 'db' + n.id, text: n.body, when: 'Just now', read: !!n.read }); });
+      notifs.slice().reverse().forEach((n) => { if (!haveN.has('db' + n.id)) s.notifications.unshift({ id: 'db' + n.id, text: n.body, when: '', at: Date.parse(n.created_at), read: !!n.read }); });
       s.syncSig = sig;
     });
   } catch (e) { warn('pullLearner', e); }
@@ -250,7 +351,12 @@ export async function pushLessonBooked(l, onReject) {
   const ref = learnerRef(); if (!ref) return;
   try {
     const { error } = await sb.from('lessons').insert({ id: l.id, learner_id: ref, instr_id: l.instr, vehicle_id: l.car, day: l.date, start_min: l.start, dur: l.dur, status: 'upcoming' });
-    if (error) { warn('book', error); const m = (error.message || '').toLowerCase(); onReject && onReject(m.includes('no_double') || m.includes('conflict') || m.includes('exclusion') ? 'That slot was just taken. Please pick another time.' : 'Could not save your booking. Please try again.'); }
+    if (error) {
+      warn('book', error); const m = (error.message || '').toLowerCase();
+      onReject && onReject(m.includes('no_double') || m.includes('conflict') || m.includes('exclusion') ? 'That slot was just taken. Please pick another time.'
+        : m.includes('no longer') || m.includes('off the road') ? 'That instructor or vehicle is not available now. Please pick another.' : 'Could not save your booking. Please try again.');
+    } else if (realAccount()) pullLearner();      // the database wrote the booking notification: fetch it now so it shows at once
+
   } catch (e) { warn('book', e); }
 }
 /* status guard: a change is applied only to a lesson that is still "upcoming" in the database, so repeating the action

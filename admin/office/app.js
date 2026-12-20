@@ -1,6 +1,7 @@
 /* Front Office shell: guard, sidebar, quick actions, search, bell, demo controls, login arrival. */
 import { hardSignOut } from '../../supabase.js';
 import { startAdminSync } from '../../sync.js';
+import { whenOf } from '../../time.js';
 import * as A from '../aapi.js';
 import * as D from '../adata.js';
 import * as AR from '../arules.js';
@@ -81,7 +82,7 @@ function boot() {
   const updateBell = () => { const n = A.unread(); const d = $('#bellDot'); d.hidden = !n; d.textContent = n > 9 ? '9+' : n; $('#bell').setAttribute('aria-label', n ? `Notifications, ${n} unread` : 'Notifications'); };
   D.subscribe(updateBell);
   const KIND = { breakdown: 'car', late: 'warn', doc: 'docs', licence: 'warn' };
-  const notesHtml = () => { const l = A.notifs(); return `${l.length ? `<ul class="notes">${l.map((n) => `<li class="${n.read ? '' : 'is-new'}">${ic[KIND[n.kind] || 'bell']}<div><p>${esc(n.text)}</p><small>${esc(n.when)}</small></div></li>`).join('')}</ul>` : stateBox('empty', 'All caught up', 'New alerts show up here.')}<button class="btn btn--ghost btn--sm" id="allRead">Mark all as read</button>`; };
+  const notesHtml = () => { const l = A.notifs(); return `${l.length ? `<ul class="notes">${l.map((n) => `<li class="${n.read ? '' : 'is-new'}">${ic[KIND[n.kind] || 'bell']}<div><p>${esc(n.text)}</p><small>${esc(whenOf(n))}</small></div></li>`).join('')}</ul>` : stateBox('empty', 'All caught up', 'New alerts show up here.')}<button class="btn btn--ghost btn--sm" id="allRead">Mark all as read</button>`; };
   const drop = $('#drop'), desktop = () => matchMedia('(min-width: 1024px)').matches;
   const closeDrop = () => { drop.hidden = true; $('#bell').setAttribute('aria-expanded', 'false'); };
   $('#bell').addEventListener('click', (e) => {

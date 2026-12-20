@@ -2,6 +2,7 @@
 import { session, get, subscribe, set } from './store.js';
 import * as api from './api.js';
 import { startLearnerSync } from '../sync.js';
+import { whenOf } from '../time.js';
 import * as R from './rules.js';
 import { $, $$, ic, esc, sheet, toast, animate, tilt, skeleton, stateBox, carSvg, reduce } from './ui.js';
 import home from './screens/home.js';
@@ -99,7 +100,7 @@ function boot() {
   const realClass = () => document.body.classList.toggle('real-acct', !!get().realFor); realClass(); subscribe(realClass);
   $('#bell').addEventListener('click', () => {
     const list = get().notifications;
-    sheet({ title: 'Notifications', html: list.length ? `<ul class="notes">${list.map((n) => `<li class="${n.read ? '' : 'is-new'}">${ic.bell}<div><p>${esc(n.text)}</p><small>${esc(n.when)}</small></div></li>`).join('')}</ul>` : stateBox('empty', 'All caught up', 'New reminders will show up here.') });
+    sheet({ title: 'Notifications', html: list.length ? `<ul class="notes">${list.map((n) => `<li class="${n.read ? '' : 'is-new'}">${ic.bell}<div><p>${esc(n.text)}</p><small>${esc(whenOf(n))}</small></div></li>`).join('')}</ul>` : stateBox('empty', 'All caught up', 'New reminders will show up here.') });
     api.readNotifications();
   });
 

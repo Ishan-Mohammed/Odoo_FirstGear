@@ -220,6 +220,7 @@ liveValidate(loginForm, loginRules);
 /* turn "something went wrong" into a sentence a person understands */
 const friendly = (err) => {
   const m = (err && err.message || '').toLowerCase();
+  if (m.includes('banned') || m.includes('deactivated')) return 'This account has been deactivated. Please contact the school office.';
   if (m.includes('not confirmed')) return 'This email is not confirmed yet. Check your inbox.';
   if (m.includes('invalid login')) return 'Wrong email or password. Try again.';
   if (m.includes('already') && m.includes('registered')) return 'This email already has an account. Log in instead.';
@@ -329,17 +330,18 @@ forgotForm.addEventListener('submit', async (e) => {
 
 /* ---------- signup ---------- */
 const su = $('signupForm');
+/* the option VALUE is the course id in the database (courses table); the fee and the number of lessons are read from there at signup, never from the browser */
 const COURSES = {
-  Scooter: ['Two-Wheeler (₹3,500)', 'Refresher (₹700 per lesson)'],
-  Car: ['Car Learner (₹7,500)', 'Car + Licence (₹10,500)', 'Refresher (₹700 per lesson)'],
+  Scooter: [['two', 'Two-Wheeler (₹4,500)'], ['refresh', 'Refresher (₹3,000 for 6 lessons)']],
+  Car: [['carlearn', 'Car Learner (₹7,500)'], ['carlic', 'Car + Licence (₹10,500)'], ['refresh', 'Refresher (₹3,000 for 6 lessons)']],
 };
 const minAge = () => (su.elements.veh.value === 'Car' ? 18 : 16);
 const isMinor = () => { const d = su.elements.dob.value; return !!d && !isNaN(new Date(d)) && ageOf(d) < 18; };
 
 function syncSignup() {
   const veh = su.elements.veh.value, sel = su.elements.course, prev = sel.value;
-  sel.innerHTML = '<option value="">Choose a course</option>' + COURSES[veh].map((c) => `<option>${c}</option>`).join('');
-  if (COURSES[veh].includes(prev)) sel.value = prev;
+  sel.innerHTML = '<option value="">Choose a course</option>' + COURSES[veh].map(([id, label]) => `<option value="${id}">${label}</option>`).join('');
+  if (COURSES[veh].some(([id]) => id === prev)) sel.value = prev;
   $('llBox').hidden = su.elements.ll.value !== 'Yes';
   $('guardianBox').hidden = !isMinor();
   su.elements.dob.max = today().toISOString().slice(0, 10);
@@ -402,7 +404,7 @@ syncSignup();
 /* ---------- open the signup with a vehicle (and course) picked: course cards and instructor profiles ---------- */
 function startSignup(veh, course) {
   open(); show('signup'); setRole('learner');
-  su.elements.veh.value = veh; syncSignup(); su.elements.course.value = course || COURSES[veh][0];
+  su.elements.veh.value = veh; syncSignup(); su.elements.course.value = course || COURSES[veh][0][0];
   setTimeout(() => su.elements.name.focus(), 80);
 }
 document.querySelectorAll('.course__cta').forEach((b) => b.addEventListener('click', () => startSignup(b.dataset.veh, b.dataset.course)));
@@ -470,3 +472,14 @@ if (!reduce) {
   addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(upd); } }, { passive: true });
   upd();
 }
+
+/* an instructor the school deactivated is signed out by the instructor screen: tell them why */
+try {
+  if (localStorage.getItem('fg_deactivated')) {
+    localStorage.removeItem('fg_deactivated');
+    const n = document.createElement('div'); n.setAttribute('role', 'alert');
+    n.style.cssText = 'position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:99999;max-width:min(92vw,460px);padding:12px 16px;border-radius:12px;background:#2a1216;border:1px solid #ff6b7a;color:#ffd3d8;font:500 14px/1.4 system-ui,sans-serif;cursor:pointer';
+    n.textContent = 'Your instructor account has been deactivated. Please contact the school office.';
+    n.addEventListener('click', () => n.remove()); document.body.append(n); setTimeout(() => n.remove(), 12000);
+  }
+} catch (e) { /* private mode */ }

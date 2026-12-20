@@ -17,19 +17,21 @@ const hourHead = `<div class="tt__head"><span></span><div class="tt__hours" styl
 const f = { instr: '', car: '', woman: false, conf: false };
 let weekStart = mon0, day = TODAY;
 
+/* the cars that active instructors drive (follows the database: a new or edited car shows here at once) */
+const schoolCars = () => { const st = S.get(); return [...new Set(Object.keys(st.instrs).filter((i) => !D.INACTIVE.has(i)).map((i) => st.instrs[i].car))].filter((c) => st.cars[c]); };
 export default {
   title: 'Timetable',
   async render() {
     const ctx0 = A.schedCtx(); const conflicts = A.conflicts(); const cset = new Set(conflicts.map((c) => c.id));
     const lessons = A.lessonsOn(day);
     const inst = S.get().instrs;
-    const rows = Object.keys(D.INSTR_NAMES).filter((id) => (!f.instr || f.instr === id) && (!f.woman || D.WOMEN.includes(id)));
+    const rows = Object.keys(D.INSTR_NAMES).filter((id) => !D.INACTIVE.has(id) && (!f.instr || f.instr === id) && (!f.woman || D.WOMEN.includes(id)));
     const lessonBtn = (l) => `<button class="tt__b tt__b--${cls(l)}${cset.has(l.id) ? ' is-conf' : ''}${f.conf && !cset.has(l.id) ? ' is-dim' : ''}" style="${sty(l)}" data-id="${esc(l.id)}" aria-label="${esc(l.who)}, ${AR.t12(l.start)}, ${esc(iname(l.instr))}, ${esc(l.car || 'scooter')}">
       <b>${esc((l.who || '').split(' ')[0])}</b><small>${l.trial ? 'Trial' : esc((LR.carOf(l.car) || { name: '' }).name)}${l.status === 'late' ? ' · Late cancel' : ''}</small></button>`;
     const shiftShade = (i) => { const sh = inst[i].shift; return `<i class="tt__off" style="left:0;width:${((sh[0] - START) / 60) * HW}px"></i><i class="tt__off" style="left:${((sh[1] - START) / 60) * HW}px;width:${((1200 - sh[1]) / 60) * HW}px"></i>`; };
     const ir = rows.map((id) => { const leave = R.leaveDays(inst[id], day); const mine = lessons.filter((l) => l.instr === id && (!f.car || l.car === f.car));
       return `<div class="tt__row${leave ? ' is-leave' : ''}" data-instr="${id}"><div class="tt__who"><b>${esc(iname(id))}</b><small>${D.WOMEN.includes(id) ? 'Woman instructor · ' : ''}${leave ? 'On leave' : AR.t12(inst[id].shift[0]) + ' to ' + AR.t12(inst[id].shift[1])}</small></div><div class="tt__cells" style="width:${W}px">${leave ? '<span class="tt__leave">On leave</span>' : shiftShade(id) + mine.map(lessonBtn).join('')}</div></div>`; }).join('');
-    const cars = ['car3', 'car5', 'car7'].filter((c) => !f.car || f.car === c);
+    const cars = schoolCars().filter((c) => !f.car || f.car === c);
     const cr = cars.map((c) => { const off = ctx0.cars[c].status !== 'ok'; const mine = lessons.filter((l) => l.car === c && (!f.instr || l.instr === f.instr));
       return `<div class="tt__row tt__row--car${off ? ' is-off' : ''}"><div class="tt__who"><b>${esc(ctx0.cars[c].name)}</b><small>${off ? 'Off road' : esc(ctx0.cars[c].model)}</small></div><div class="tt__cells" style="width:${W}px">${off ? '<span class="tt__leave tt__leave--red">Off road</span>' : ''}${mine.map(lessonBtn).join('')}</div></div>`; }).join('');
     const days = Array.from({ length: 7 }, (_, i) => LR.addDays(weekStart, i));
@@ -40,7 +42,7 @@ export default {
         <div class="wnav"><button class="icon-btn" id="wPrev" aria-label="Previous week">${ic.back}</button><b>${LR.dayNum(weekStart)} to ${LR.fmtDay(days[6])}</b><button class="icon-btn" id="wNext" aria-label="Next week">${ic.next}</button></div></div>
       <div class="dstrip rise">${days.map((d) => `<button class="dstrip__d${d === day ? ' is-on' : ''}" data-day="${d}"><small>${LR.weekday3(d)}</small><b>${LR.dayNum(d)}</b><i>${cnt(d) ? cnt(d) + ' lessons' : d < TODAY ? 'Past' : 'Free'}</i></button>`).join('')}</div>
       <div class="filters rise"><select id="tfI" aria-label="Instructor"><option value="">All instructors</option>${Object.entries(D.INSTR_NAMES).map(([k, n]) => `<option value="${k}" ${f.instr === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
-        <select id="tfC" aria-label="Vehicle"><option value="">All vehicles</option>${['car3', 'car5', 'car7'].map((c) => `<option value="${c}" ${f.car === c ? 'selected' : ''}>${ctx0.cars[c].name}</option>`).join('')}</select>
+        <select id="tfC" aria-label="Vehicle"><option value="">All vehicles</option>${schoolCars().map((c) => `<option value="${c}" ${f.car === c ? 'selected' : ''}>${ctx0.cars[c].name}</option>`).join('')}</select>
         <label class="switch"><input type="checkbox" id="tfW" ${f.woman ? 'checked' : ''}><i></i><span>${ic.woman} Woman instructor</span></label><label class="switch"><input type="checkbox" id="tfX" ${f.conf ? 'checked' : ''}><i></i><span>Show conflicts</span></label></div>
       ${conflicts.length ? `<div class="banner banner--warn rise" role="alert">${ic.warn}<span><b>${AR.plural(conflicts.length, 'conflict')}</b> need fixing. ${esc(conflicts[0].text)}</span><button class="btn btn--primary btn--sm" id="fixAll">Fix conflicts</button></div>` : ''}
       ${empty ? `<div class="card rise">${stateBox('empty', 'No lessons before today', 'The timetable starts on today. Past days are kept as hour summaries on each instructor\'s Pay screen.')}</div>` : `<div class="card tt rise" id="tt"><div class="tt__scroll">${hourHead}${ir || '<p class="muted">No instructor matches these filters.</p>'}<div class="tt__sep">Vehicles</div>${cr}</div></div>
@@ -77,7 +79,7 @@ function openLesson(id, ctx) {
     const wantsW = !!(rec && rec.women);
     $('#pForm', s.el).innerHTML = `<h4 class="h3">Reassign instructor</h4>${wantsW ? '<p class="callout callout--info">' + ic.woman + 'This learner prefers a woman instructor.</p>' : ''}<label class="switch"><input type="checkbox" id="pW" ${wantsW ? 'checked' : ''}><i></i><span>${ic.woman} Woman instructor only</span></label><div id="pList"></div>`;
     const draw = () => { const w = $('#pW', s.el).checked; const free = A.freeFor(id, w); const msg = w && !free.length ? A.woman(id) : '';
-      $('#pList', s.el).innerHTML = msg ? `<p class="callout callout--warn">${ic.warn}${esc(msg)}</p>` : `<ul class="pick">${Object.keys(D.INSTR_NAMES).filter((i) => i !== l.instr && (!w || D.WOMEN.includes(i))).map((i) => `<li><button class="btn btn--ghost" data-pi="${i}" ${free.includes(i) ? '' : 'aria-disabled="true"'}>${esc(iname(i))}${free.includes(i) ? '' : ' · busy or on leave'}</button></li>`).join('')}</ul>`; };
+      $('#pList', s.el).innerHTML = msg ? `<p class="callout callout--warn">${ic.warn}${esc(msg)}</p>` : `<ul class="pick">${Object.keys(D.INSTR_NAMES).filter((i) => !D.INACTIVE.has(i) && i !== l.instr && (!w || D.WOMEN.includes(i))).map((i) => `<li><button class="btn btn--ghost" data-pi="${i}" ${free.includes(i) ? '' : 'aria-disabled="true"'}>${esc(iname(i))}${free.includes(i) ? '' : ' · busy or on leave'}</button></li>`).join('')}</ul>`; };
     $('#pW', s.el).addEventListener('change', draw); draw();
   });
   s.el.addEventListener('click', (e) => { const b = e.target.closest('[data-pi]'); if (!b) return; if (b.getAttribute('aria-disabled')) { const p = AR.bookingProblem(A.schedCtx(), { instr: b.dataset.pi, car: null, date: l.date, start: l.start, dur: l.dur, excludeId: id }); err(p ? p.msg : ''); flash(id); return; } const r = A.reassignLesson(id, b.dataset.pi); if (!r.ok) { err(r.msg); flash(id); return; } s.close(); toast(r.msg, 'ok'); ctx.refresh({ noAnim: true }); });

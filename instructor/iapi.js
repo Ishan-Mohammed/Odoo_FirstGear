@@ -106,7 +106,7 @@ export function submitNote(lid, { attend, ratings, chips, text, ready }) {
         s.ready = ready ? Math.max(90, R.avgSkills(s.skills)) : Math.max(s.ready, R.avgSkills(s.skills));
       }
       if (ready) s.learner.readyForTest = true;
-      s.notifications.unshift({ id: 'n' + Date.now(), text: `New note from ${firstName(iname(l.instr))} on your lesson ${x.no || ''}`.replace('  ', ' '), when: 'Just now', read: false });
+      s.notifications.unshift({ id: 'n' + Date.now(), text: `New note from ${firstName(iname(l.instr))} on your lesson ${x.no || ''}`.replace('  ', ' '), when: '', at: Date.now(), read: false });
     });
   } else {
     S.set((st) => {
@@ -135,11 +135,11 @@ export function checkIn(iid) {
   S.set((st) => { st.instrs[iid].checkin = { time, car }; });
   return { ok: true, time, car };
 }
-export const notifsOf = (iid) => (S.get().notifs[iid] || []).map((n, i) => ({ i, text: n[0], when: n[1], read: !!n[2] }));
+export const notifsOf = (iid) => (S.get().notifs[iid] || []).map((n, i) => ({ i, text: n[0], when: n[1], at: n[3] || 0, read: !!n[2] }));
 export const unread = (iid) => notifsOf(iid).filter((n) => !n.read).length;
-export function markAllRead(iid) { S.set((st) => { st.notifs[iid].forEach((n) => { n[2] = true; }); }); }
-const ping = (st, iid, text) => { (st.notifs[iid] = st.notifs[iid] || []).unshift([text, 'Just now']); };
-const aaravPing = (text) => LS.set((s) => { s.notifications.unshift({ id: 'n' + Date.now() + Math.random().toString(36).slice(2, 4), text, when: 'Just now', read: false }); });
+export function markAllRead(iid) { S.set((st) => { st.notifs[iid].forEach((n) => { n[2] = true; }); }); SYNC.pushNotifsRead(); }
+const ping = (st, iid, text) => { (st.notifs[iid] = st.notifs[iid] || []).unshift([text, '', false, Date.now()]); };
+const aaravPing = (text) => LS.set((s) => { s.notifications.unshift({ id: 'n' + Date.now() + Math.random().toString(36).slice(2, 4), text, when: '', at: Date.now(), read: false }); });
 
 /* ---------- Rule 3: leave ---------- */
 export function leavePlan(iid, from, to) {
@@ -181,6 +181,7 @@ export function reportProblem(iid, kind, note) {
   if (st0.cars[carId].status !== 'ok') return { ok: false, msg: `${st0.cars[carId].name} is already off road.` };
   const remaining = allLessons().filter((l) => l.instr === iid && l.date === TODAY && l.status === 'upcoming' && l.start >= NOW).sort(sortL);
   S.set((st) => { st.cars[carId].status = 'off'; st.cars[carId].problem = kind + (note ? ': ' + note : ''); });
+  SYNC.pushVehicleStatus(carId, 'off', kind + (note ? ': ' + note : ''));      // saved in the database for every screen
   const cars = S.get().cars; const res = [];
   remaining.forEach((l) => {
     const car = R.pickCar(l, allLessons().filter((x) => x.id !== l.id), cars);

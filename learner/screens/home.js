@@ -35,7 +35,7 @@ export default {
           <p class="eyebrow" id="pg">Your course</p>
           <div class="ringrow">
             ${ring({ pct: Math.round((done / lr.total) * 100), size: 128, stroke: 11, center: `<b data-count="${done}">0</b><span>of ${lr.total}</span>`, sub: 'lessons' })}
-            ${R.notEnrolled(st) ? `<div><p class="big"><span>Not enrolled yet</span></p><p class="muted">The school office will set up your course and instructor. Call or visit FirstGear to enrol. You can book a first lesson meanwhile.</p></div>` : `<div><p class="big"><span>Lesson ${done}</span> of ${lr.total}</p><p class="big big--2"><b data-count="${left}">0</b> left</p><p class="muted">${esc(lr.course)}</p></div>`}
+            ${R.notEnrolled(st) ? `<div><p class="big"><span>Not enrolled yet</span></p><p class="muted">The school office will set up your course and instructor. Call or visit FirstGear to enrol. You can book a first lesson meanwhile.</p></div>` : `<div><p class="big"><span>Lesson ${done}</span> of ${lr.total}</p><p class="big big--2"><b data-count="${left}">0</b> left</p><p class="muted">${esc(lr.course)}${lr.fee ? ` · Fee ${R.inr(lr.fee)}` : ''}</p></div>`}
           </div>
           <p class="eyebrow eyebrow--sp" id="jj">Licence journey</p>${strip(st)}
         </section>

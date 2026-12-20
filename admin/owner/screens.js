@@ -73,13 +73,13 @@ export const moneyScreen = {
 export const cars = {
   title: 'Cars',
   render() {
-    const o = A.owner(period()), fl = o.fleet;
+    const o = A.owner(period()), fl = o.fleet, live = fl.filter((c) => c.active !== false);
     const bm = Object.fromEntries(o.breaks), cost = Object.fromEntries(o.cost);
     const fines = o.fines;
     const rows = fl.map((c) => ({ ...c, bk: c.breaks.length, run: cost[c.name] || 0, fn: fines.filter((f) => f.car === c.id).reduce((s, f) => s + f.amount, 0) }));
     const html = `${hero(o, 'Cars', 'Running cost, breakdowns and fines for every vehicle.', false)}
     <div class="kpis kpis--o">
-      ${kpi({ label: 'Vehicles', count: fl.length, sub: '12 cars and 6 scooters', icon: 'car' })}
+      ${kpi({ label: 'Vehicles', count: live.length, sub: `${live.filter((c) => c.kind === 'car').length} cars and ${live.filter((c) => c.kind === 'scooter').length} scooters${fl.length > live.length ? `, ${fl.length - live.length} not in use` : ''}`, icon: 'car' })}
       ${kpi({ label: 'Off road', count: o.offRoad, sub: o.offRoad ? fl.filter((c) => c.status === 'off').map((c) => esc(c.name)).join(', ') : 'None', icon: 'wrench', kind: o.offRoad ? 'bad' : 'ok' })}
       ${kpi({ label: 'Running cost, month', count: o.cost.reduce((s, x) => s + x[1], 0), fmt: 'inr', sub: 'Fuel and service, top 6 cars', icon: 'fuel' })}
       ${kpi({ label: 'Fines', count: fines.reduce((s, f) => s + f.amount, 0), fmt: 'inr', sub: `${fines.length} fine${fines.length === 1 ? '' : 's'} this month`, icon: 'warn', kind: fines.length ? 'warn' : 'ok' })}
@@ -89,7 +89,7 @@ export const cars = {
       ${card('Breakdowns', hbars(o.breaks, { fmt: (v) => v + (v === 1 ? ' time' : ' times'), max: 4 }))}
     </div>
     ${card('Fines', fines.length ? table([{ h: 'Car', f: (f) => esc(fl.find((c) => c.id === f.car)?.name || f.car) }, { h: 'Reason', f: (f) => esc(f.reason) }, { h: 'Date', f: (f) => esc(f.date) }, { h: 'Driver', f: (f) => esc(f.driver) }, { h: 'Amount', c: 'num', f: (f) => `<b>${inr(f.amount)}</b>` }], fines, { cls: 'tbl--dense' }) : stateBox('empty', 'No fines', 'No fines this month.'))}
-    ${card('All vehicles', table([{ h: 'Vehicle', f: (c) => `<b>${esc(c.name)}</b><small>${esc(c.model)} · ${esc(c.plate)}</small>` }, { h: 'Status', f: (c) => (c.status === 'off' ? bdg('Off road', 'bad', 'warn') : bdg('OK', 'ok', 'check')) }, { h: 'Breakdowns', c: 'num', f: (c) => c.bk || '0' }, { h: 'Running cost', c: 'num', f: (c) => (c.run ? inr(c.run) : '-') }, { h: 'Fines', c: 'num', f: (c) => (c.fn ? inr(c.fn) : '-') }], rows, { cls: 'tbl--dense' }) + `<div class="row2c"><button class="btn btn--ghost" id="xcsv">${ic.download} Export CSV</button></div>`)}`;
+    ${card('All vehicles', table([{ h: 'Vehicle', f: (c) => `<b>${esc(c.name)}</b><small>${esc(c.model)} · ${esc(c.plate)}</small>` }, { h: 'Status', f: (c) => (c.active === false ? bdg('Not in use', 'info', 'x') : c.status === 'off' ? bdg('Off road', 'bad', 'warn') : bdg('OK', 'ok', 'check')) }, { h: 'Breakdowns', c: 'num', f: (c) => c.bk || '0' }, { h: 'Running cost', c: 'num', f: (c) => (c.run ? inr(c.run) : '-') }, { h: 'Fines', c: 'num', f: (c) => (c.fn ? inr(c.fn) : '-') }], rows, { cls: 'tbl--dense' }) + `<div class="row2c"><button class="btn btn--ghost" id="xcsv">${ic.download} Export CSV</button></div>`)}`;
     return { html, mount: (el) => { $('#xcsv', el).addEventListener('click', () => { csv('firstgear-cars.csv', [['Vehicle', 'Status', 'Breakdowns', 'Running cost', 'Fines'], ...rows.map((c) => [c.name, c.status === 'off' ? 'Off road' : 'OK', c.bk, c.run, c.fn])]); toast('Cars report downloaded as CSV', 'ok'); }); } };
   },
 };
