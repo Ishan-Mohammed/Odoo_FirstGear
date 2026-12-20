@@ -7,7 +7,7 @@ import { sb } from './supabase.js';
 import * as A from './admin/adata.js';
 import * as S from './instructor/data.js';
 import * as LS from './learner/store.js';
-import { fresh as freshLearner, TODAY } from './learner/seed.js';
+import { fresh as freshLearner, TODAY, OTHERS } from './learner/seed.js';
 
 /* A failed save is shown to the person (small chip, bottom left) and kept in the console, so nothing fails silently. */
 function chip(text) {
@@ -24,8 +24,17 @@ const warn = (what, err) => {
   chip(`Not saved to the database (${what}): ${msg}`);
 };
 const session = () => { try { return JSON.parse(localStorage.getItem('fg_session')); } catch (e) { return null; } };
-let timers = [];
-export function stopSync() { timers.forEach(clearInterval); timers = []; }
+let timers = [], channels = [];
+export function stopSync() { timers.forEach(clearInterval); timers = []; channels.forEach((c) => { try { sb.removeChannel(c); } catch (e) { /* ignore */ } }); channels = []; }
+/* Realtime: the database tells every open screen the moment a lesson row changes (no waiting for the timer). */
+function live(name, tables, kick) {
+  try {
+    let t = 0; const go = () => { clearTimeout(t); t = setTimeout(kick, 150); };
+    const ch = sb.channel('fg-' + name);
+    tables.forEach((table) => ch.on('postgres_changes', { event: '*', schema: 'public', table }, go));
+    ch.subscribe(); channels.push(ch);
+  } catch (e) { console.warn('[FirstGear sync] realtime off', e); }
+}
 function every(ms, fn) { fn(); timers.push(setInterval(() => { if (!document.hidden) fn(); }, ms)); }
 
 /* lessons booked elsewhere appear in the school store; status, time and notes follow */
@@ -114,13 +123,13 @@ async function pullAdmin() {
     mergeSchoolLessons(lessons, learners);
   } catch (e) { warn('pullAdmin', e); }
 }
-export const startAdminSync = () => every(6000, pullAdmin);
+export const startAdminSync = () => { every(3000, pullAdmin); live('admin', ['lessons', 'payments', 'learners', 'enquiries', 'notifications'], pullAdmin); };
 
 /* ---------------- INSTRUCTOR: pull my lessons ---------------- */
 async function pullInstructor() {
   try { const [a, b] = await Promise.all([sb.from('lessons').select('*'), sb.from('learners').select('*')]); if (!a.error && a.data) mergeSchoolLessons(a.data, b.data || []); } catch (e) { warn('pullInstructor', e); }
 }
-export const startInstructorSync = () => every(7000, pullInstructor);
+export const startInstructorSync = () => { every(3000, pullInstructor); live('instr', ['lessons', 'learners'], pullInstructor); };
 
 /* ---------------- LEARNER: pull my own lessons ---------------- */
 const COURSE = (id) => A.COURSES.find((c) => c.id === id);
@@ -167,7 +176,23 @@ async function pullLearner() {
     });
   } catch (e) { warn('pullLearner', e); }
 }
-export const startLearnerSync = () => every(8000, pullLearner);
+/* Slots other learners have taken: names stay private, only "this instructor and car are busy then". */
+let busySig = '';
+async function pullBusy() {
+  try {
+    const me = session(); if (!me || me.role !== 'learner' || LS.get().realFor !== me.id) return;
+    const { data, error } = await sb.rpc('busy_slots', { p_from: TODAY }); if (error || !data) return;
+    const sig = JSON.stringify(data); if (sig === busySig) return; busySig = sig;
+    OTHERS.length = 0; data.forEach((r) => OTHERS.push({ date: r.day, start: r.start_min, dur: r.dur, instr: r.instr_id, car: r.vehicle_id }));
+    LS.set(() => {});   // wake the screens
+    if ((location.hash || '').startsWith('#/book')) dispatchEvent(new HashChangeEvent('hashchange'));
+  } catch (e) { warn('slots', e); }
+}
+export const startLearnerSync = () => {
+  every(5000, async () => { await pullLearner(); await pullBusy(); });
+  timers.push(setInterval(() => { if (!document.hidden) pullBusy(); }, 2500));
+  live('learner', ['lessons', 'payments', 'notifications'], async () => { await pullLearner(); await pullBusy(); });
+};
 
 /* ---------------- PUSH: learner bookings ---------------- */
 const learnerRef = () => { const me = session(); return me && me.role === 'learner' ? me.id : null; };
