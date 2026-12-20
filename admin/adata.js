@@ -40,7 +40,18 @@ const addDays = (d, n) => new Date(Date.parse(d + 'T00:00:00Z') + n * 864e5).toI
 const day = (n) => addDays(TODAY, n);
 const phone = (i) => '98' + String(22000000 + i * 3711913 % 77999999).padStart(8, '0').slice(0, 8);
 
-export function fresh() {
+/* The demo school has 10 learners (the rest of the names live only in real accounts and the database). */
+const DROP_IDS = ['sneha', 'vikas', 'divya', 'tanvi', 'aditi', 'siddharth', 'isha', 'rahul', 'nikhil', 'meghna'], DROP_NAMES = ['Sneha Kulkarni', 'Vikas Pawar', 'Divya Rao', 'Tanvi Bhosale', 'Aditi Menon', 'Siddharth Kulkarni', 'Isha Bhide', 'Rahul Joshi', 'Nikhil Gadgil', 'Meghna Deshpande'];
+const mentions = (t) => DROP_NAMES.some((n) => String(t || '').includes(n));
+function trim10(s) {
+  s.roster = s.roster.filter((r) => !DROP_IDS.includes(r.id));
+  s.payments = s.payments.filter((p) => !DROP_IDS.includes(p.learner));
+  s.enquiries = s.enquiries.filter((e) => !(e.learner && DROP_IDS.includes(e.learner)) && !DROP_NAMES.includes(e.name));
+  s.notifs = s.notifs.filter((n) => !mentions(n.text));
+  return s;
+}
+export function fresh() { return trim10(fresh0()); }
+function fresh0() {
   /* [id, name, area, course, instr, llDaysAgo|null, docs, paid, testInDays|null, readiness, stage, extra] */
   const rows = [
     ['aarav', 'Aarav Deshmukh', 'Kothrud', 'carlic', 'ramesh', 16, 'ok', 5250, null, null, 'wait', { parent: 'Prakash Deshmukh' }],
@@ -126,7 +137,7 @@ export function fresh() {
 const KEY = 'fg_admin_v1';
 let state = load();
 const subs = new Set();
-function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) return s; } catch (e) { /* ignore */ } return fresh(); }
+function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) return trim10(s); } catch (e) { /* ignore */ } return fresh(); }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage blocked */ } };
 export const get = () => state;
 export function set(fn) { fn(state); save(); subs.forEach((f) => f(state)); }

@@ -25,7 +25,16 @@ const L = (id, name, area, instr, done, ready, sk, x = {}) => ({
 /* notes: [no, daysAgo, instr, text, stars] */
 const N = (id, rows) => rows.map(([no, ago, instr, text, stars], i) => ({ id: `${id}-n${no}`, no, date: day(-ago), instr, text, stars }));
 
-export function fresh() {
+const DROP_IDS = ['sneha', 'vikas', 'divya', 'tanvi', 'aditi', 'siddharth', 'isha', 'rahul', 'nikhil', 'meghna'], DROP_NAMES = ['Sneha Kulkarni', 'Vikas Pawar', 'Divya Rao', 'Tanvi Bhosale', 'Aditi Menon', 'Siddharth Kulkarni', 'Isha Bhide', 'Rahul Joshi', 'Nikhil Gadgil', 'Meghna Deshpande'];
+const mentions = (t) => DROP_NAMES.some((n) => String(t || '').includes(n));
+function trim10(s) {
+  s.learners = s.learners.filter((l) => !DROP_IDS.includes(l.id));
+  s.lessons = s.lessons.filter((l) => !DROP_IDS.includes(l.learner));
+  Object.keys(s.notifs || {}).forEach((k) => { s.notifs[k] = s.notifs[k].filter((n) => !mentions(n[0])); });
+  return s;
+}
+export function fresh() { return trim10(fresh0()); }
+function fresh0() {
   const learners = [
     L('rohan', 'Rohan Shinde', 'Aundh', 'ramesh', 18, 92, [90, 88, 85, 90, 82, 80, 88, 85], { test: 'Ready', stage: 'test', notes: N('rohan', [[16, 6, 'ramesh', 'Parallel parking is clean now. Ready for mocks.', 5], [17, 3, 'ramesh', 'Hill start smooth. Good mirror habit.', 5], [18, 1, 'ramesh', 'Confident all round. Test ready.', 5]]) }),
     L('pooja', 'Pooja Joshi', 'Viman Nagar', 'ramesh', 9, 55, [62, 55, 58, 50, 40, 42, 60, 48], { women: true, notes: N('pooja', [[7, 8, 'sunita', 'Steady on straights. Needs gear change timing.', 3], [8, 4, 'ramesh', 'Nervous at turns, but listens well.', 3], [9, 2, 'ramesh', 'Better clutch control today.', 4]]) }),
@@ -41,26 +50,22 @@ export function fresh() {
     L('divya', 'Divya Rao', 'Aundh', 'meera', 2, 18, [35, 25, 22, 15, 8, 10, 28, 12], { notes: N('divya', [[1, 6, 'meera', 'Introduction lesson. Takes instructions well.', 3], [2, 3, 'meera', 'Moving off is smooth.', 3]]) }),
     L('tanvi', 'Tanvi Bhosale', 'Hinjewadi', 'meera', 6, 45, [62, 52, 48, 42, 30, 28, 52, 38], { notes: N('tanvi', [[5, 6, 'meera', 'Needs a touch more confidence.', 3], [6, 2, 'meera', 'Better clutch control.', 3]]) }),
     L('sameer', 'Sameer Khan', 'Wakad', 'meera', 8, 50, [66, 58, 55, 48, 35, 30, 56, 40], { prev: 'Anil Gaikwad', reassigned: 'meera', notes: N('sameer', [[7, 7, 'anil', 'Strong steering. Watch speed near junctions.', 3], [8, 3, 'anil', 'Gear changes are smooth.', 4]]) }),
+    L('yash', 'Yash Thakur', 'Katraj', 'meera', 19, 90, [88, 85, 84, 86, 80, 78, 90, 84], { test: 'Ready', stage: 'test', notes: N('yash', [[18, 4, 'meera', 'Steady in traffic. Parking is clean.', 5], [19, 1, 'meera', 'Confident all round. Test ready.', 5]]) }),
   ];
   /* lessons [id, date, start, instr, car, learner, status, noteDone] */
   const ls = [];
   const add = (id, date, start, instr, car, learner, status, noteDone, extra = {}) => ls.push({ id, date, start, dur: 45, instr, car, learner, status, noteDone: !!noteDone, ...extra });
   add('s1', TODAY, 360, 'ramesh', 'car3', 'rohan', 'done', true, { text: 'Confident all round. Test ready.', stars: 5 });
   add('s2', TODAY, 405, 'ramesh', 'car3', 'pooja', 'done', false);
-  add('s3', TODAY, 510, 'ramesh', 'car3', 'sneha', 'done', false);
-  add('s4', TODAY, 630, 'ramesh', 'car3', 'vikas', 'upcoming', false, { movedFrom: 'anil' });
   add('s5', TODAY, 675, 'ramesh', 'car3', 'kunal', 'late', false, { cancelledAt: '8:45 AM' });
   add('s6', TODAY, 450, 'sunita', 'car5', 'priya', 'done', false);
   add('s7', TODAY, 675, 'sunita', 'car5', 'neha', 'upcoming', false);
   add('s8', TODAY, 735, 'sunita', 'car5', 'ananya', 'upcoming', false);
   add('s9', TODAY, 780, 'meera', 'car5', 'ishaan', 'upcoming', false);
-  add('s10', TODAY, 825, 'meera', 'car5', 'divya', 'upcoming', false);
-  add('s11', TODAY, 870, 'meera', 'car5', 'tanvi', 'upcoming', false);
   /* Anil's lessons that were moved because he is on leave 20 to 22 Dec */
-  add('s12', day(1), 540, 'sunita', 'car5', 'aditi', 'upcoming', false, { movedFrom: 'anil' });
   add('s13', day(2), 930, 'meera', 'car5', 'sameer', 'upcoming', false, { movedFrom: 'anil' });
   /* the week ahead (Mon 21 to Sat 26): a few lessons each so Schedule is never empty */
-  const plan = { ramesh: ['rohan', 'pooja', 'sneha', 'vikas', 'kunal'], sunita: ['priya', 'neha', 'ananya', 'aditi'], meera: ['ishaan', 'divya', 'tanvi', 'sameer'] };
+  const plan = { ramesh: ['rohan', 'pooja', 'kunal'], sunita: ['priya', 'neha', 'ananya'], meera: ['ishaan', 'sameer', 'yash'] };
   const base = { ramesh: [360, 'car3', 90, 3], sunita: [480, 'car5', 120, 2], meera: [780, 'car5', 90, 3] };
   let k = 100;
   Object.entries(plan).forEach(([ins, names]) => {
@@ -109,7 +114,7 @@ export function fresh() {
 const KEY = 'fg_school_v1';
 let state = load();
 const subs = new Set();
-function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { const f = fresh(); if (!s.instrs.vikram) { s.instrs.vikram = f.instrs.vikram; s.notifs.vikram = f.notifs.vikram; } return s; } } catch (e) { /* ignore */ } return fresh(); }
+function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) { trim10(s); const f = fresh(); if (!s.instrs.vikram) { s.instrs.vikram = f.instrs.vikram; s.notifs.vikram = f.notifs.vikram; } return s; } } catch (e) { /* ignore */ } return fresh(); }
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage blocked */ } };
 export const get = () => state;
 export function set(fn) { fn(state); save(); subs.forEach((f) => f(state)); }
