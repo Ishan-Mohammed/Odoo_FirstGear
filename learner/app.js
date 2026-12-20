@@ -96,6 +96,7 @@ function boot() {
   /* ---------- bell ---------- */
   function updateBell() { const n = get().notifications.filter((x) => !x.read).length; const d = $('#bellDot'); d.hidden = !n; d.textContent = n > 9 ? '9+' : n; $('#bell').setAttribute('aria-label', n ? `Notifications, ${n} new` : 'Notifications'); }
   subscribe(updateBell);
+  const realClass = () => document.body.classList.toggle('real-acct', !!get().realFor); realClass(); subscribe(realClass);
   $('#bell').addEventListener('click', () => {
     const list = get().notifications;
     sheet({ title: 'Notifications', html: list.length ? `<ul class="notes">${list.map((n) => `<li class="${n.read ? '' : 'is-new'}">${ic.bell}<div><p>${esc(n.text)}</p><small>${esc(n.when)}</small></div></li>`).join('')}</ul>` : stateBox('empty', 'All caught up', 'New reminders will show up here.') });

@@ -86,10 +86,13 @@ function mergeSchoolLessons(lessons, learnerRows) {
   const sig = (x) => [x.status, x.day, x.start_min, x.instr_id, x.vehicle_id, x.note, x.stars].join('|');
   const addL = lessons.filter((x) => !localIds.has(x.id));
   const chg = lessons.filter((x) => { const y = localIds.get(x.id); return y && y.fromDb && y.sig !== sig(x); });
-  const needStub = (learnerRows || []).filter((r) => r.id !== 'aarav' && !s0.learners.some((y) => y.id === r.id) && lessons.some((x) => x.learner_id === r.id));
-  if (!addL.length && !chg.length && !needStub.length) return;
+  const rowIds = new Set((learnerRows || []).map((r) => r.id));
+  // a learner the database will not show us (not assigned to this instructor yet) still gets a placeholder, so their booked lesson is never hidden
+  const ghost = [...new Set(lessons.map((x) => x.learner_id))].filter((id) => id && id !== 'aarav' && !rowIds.has(id)).map((id) => ({ id, name: 'New learner', area: '', phone: '', instr_id: null }));
+  const needStub = [...(learnerRows || []), ...ghost].filter((r) => r.id !== 'aarav' && !s0.learners.some((y) => y.id === r.id && !y.ghost) && lessons.some((x) => x.learner_id === r.id));
+  if (!addL.length && !chg.length && !needStub.length) return false;
   S.set((s) => {
-    needStub.forEach((r) => s.learners.push({ id: r.id, name: r.name, area: r.area || 'Pune', pickup: (r.area || 'Pune') + ', Pune', phone: r.phone || '', instr: r.instr_id, done: 0, total: 20, ready: 0, skills: SKILL_NAMES.map((n) => [n, 0]), women: !!r.woman_only, test: null, stage: 'wait', prev: null, reassigned: null, linked: false, notes: [], fromDb: true }));
+    needStub.forEach((r) => { const k = s.learners.findIndex((y) => y.id === r.id && y.ghost); if (k >= 0) s.learners.splice(k, 1); s.learners.push({ id: r.id, ghost: r.name === 'New learner' && !rowIds.has(r.id), name: r.name, area: r.area || 'Pune', pickup: (r.area || 'Pune') + ', Pune', phone: r.phone || '', instr: r.instr_id, done: 0, total: 20, ready: 0, skills: SKILL_NAMES.map((n) => [n, 0]), women: !!r.woman_only, test: null, stage: 'wait', prev: null, reassigned: null, linked: false, notes: [], fromDb: true }); });
     const put = (x, y) => Object.assign(y, { date: x.day, start: x.start_min, dur: x.dur, instr: x.instr_id, car: x.vehicle_id, learner: x.learner_id, status: dbStatus(x), noteDone: !!x.note, text: x.note || '', stars: x.stars || 0, attend: dbStatus(x) === 'noshow' ? 'noshow' : (x.note ? 'present' : undefined), fromDb: true, sig: sig(x) });
     addL.forEach((x) => { const y = { id: x.id }; put(x, y); s.lessons.push(y); });
     chg.forEach((x) => put(x, s.lessons.find((z) => z.id === x.id)));
@@ -103,6 +106,7 @@ function mergeSchoolLessons(lessons, learnerRows) {
       r.notes = dn.filter((z) => z.text).map((z, i) => ({ id: z.id + 'n', no: i + 1, date: z.date, instr: z.instr, text: z.text, stars: z.stars || 3 })).reverse();
     });
   });
+  return true;
 }
 
 /* the instructor saves a lesson as done or no-show, with a note and stars */
@@ -165,10 +169,12 @@ async function pullAdmin() {
 export const startAdminSync = () => { every(3000, pullAdmin); live('admin', ['lessons', 'payments', 'learners', 'enquiries', 'notifications'], pullAdmin); };
 
 /* ---------------- INSTRUCTOR: pull my lessons ---------------- */
+let onInstrChange = null;
+export const onInstructorData = (f) => { onInstrChange = f; };      // the instructor screen redraws itself when a new booking arrives
 async function pullInstructor() {
-  try { const [a, b, c] = await Promise.all([sb.from('lessons').select('*'), sb.from('learners').select('*'), sb.from('instructors').select('*')]); registerInstructors(c.data); if (!a.error && a.data) mergeSchoolLessons(a.data, b.data || []); } catch (e) { warn('pullInstructor', e); }
+  try { const [a, b, c] = await Promise.all([sb.from('lessons').select('*'), sb.from('learners').select('*'), sb.from('instructors').select('*')]); registerInstructors(c.data); if (!a.error && a.data && mergeSchoolLessons(a.data, b.data || []) && onInstrChange) onInstrChange(); } catch (e) { warn('pullInstructor', e); }
 }
-export const startInstructorSync = () => { every(3000, pullInstructor); live('instr', ['lessons', 'learners'], pullInstructor); };
+export const startInstructorSync = () => { every(2000, pullInstructor); live('instr', ['lessons', 'learners'], pullInstructor); };
 
 /* ---------------- LEARNER: pull my own lessons ---------------- */
 const COURSE = (id) => A.COURSES.find((c) => c.id === id);
@@ -195,12 +201,12 @@ async function pullLearner() {
     LS.set((s) => {
       if (init) {      // first visit of a real learner: an empty account, not the demo learner's history
         const b = freshLearner();
-        Object.assign(s, b, { realFor: me.id, lessons: [], invoices: [], skills: b.skills.map(([n]) => [n, 0]), ready: 0, licence: { issue: l.ll_issue || TODAY },
+        Object.assign(s, b, { realFor: me.id, lessons: [], invoices: [], skills: b.skills.map(([n]) => [n, 0]), ready: 0, licence: { issue: l.ll_issue || TODAY, none: !l.ll_issue },
           docs: b.docs.map((d) => ({ ...d, status: 'pending' })), journey: { stage: 'wait', testBooked: false, testDate: null, result: null, rated: false, changed: null },
           notifications: [{ id: 'nw', text: 'Welcome to FirstGear! The school office will set up your course and instructor.', when: 'Just now', read: false }] });
       }
-      Object.assign(s.learner, { name: l.name, phone: l.phone || '', area: l.area ? `${l.area}, Pune` : 'Pune', pickup: l.area || '', parent: l.parent || '', usual: l.instr_id || 'ramesh', course: cname, fee: l.fee || 0, total, courseId: l.course_id || null });
-      if (l.ll_issue) s.licence.issue = l.ll_issue;
+      Object.assign(s.learner, { name: l.name, phone: l.phone || '', area: l.area ? `${l.area}, Pune` : 'Pune', pickup: l.area || '', parent: l.parent || '', usual: l.instr_id || '', vehicle: l.vehicle || (COURSE(l.course_id) && COURSE(l.course_id).veh) || 'car', course: cname, fee: l.fee || 0, total, courseId: l.course_id || null });
+      if (l.ll_issue) { s.licence.issue = l.ll_issue; s.licence.none = false; } else { s.licence.none = true; s.licence.step = l.stage === 'applied' || l.ll_applied ? 1 : 0; }
       // lessons: database wins for ones it knows; keep any not yet saved
       const known = new Map(lessons.map((x) => [x.id, x]));
       s.lessons = s.lessons.filter((x) => !known.has(x.id)).concat(lessons.map(mapL));
@@ -270,6 +276,14 @@ export async function pushLearner(r) {     // create or update a learner row (en
     const { error } = await sb.from('learners').upsert({ id: r.id, name: r.name, phone: r.phone || null, area: r.area || null, parent: r.parent || null, course_id: r.course, vehicle: r.vehicle, instr_id: r.instr, car_id: r.car || null, fee: r.fee, stage: r.stage, woman_only: !!r.women, joined: r.joined }, { onConflict: 'id' });
     if (error) warn('learner', error);
   } catch (e) { warn('learner', e); }
+}
+/* office changes a learner's licence step (test booked, passed, failed, documents done): keep the database, and so the parent link, in step */
+export async function pushLearnerStage(id) {
+  try {
+    const x = A.get().roster.find((r) => r.id === id); if (!x) return;
+    const { error } = await sb.from('learners').update({ stage: x.stage, test_date: (x.test && x.test.date) || null, ll_applied: x.stage !== 'docs' }).eq('id', id);
+    if (error) warn('learner stage', error);
+  } catch (e) { warn('learner stage', e); }
 }
 export async function pushEnquiryEnrolled(id) { return pushEnquiryMoved(id, 'enrolled'); }
 /* the learner pays the balance online (demo): saves a payment and tells the office */

@@ -10,10 +10,25 @@ export const INSTRUCTORS = [
   { id: 'meera', name: 'Meera Kulkarni', w: true, fit: 89, years: 8 },
   { id: 'vikram', name: 'Vikram Salunkhe', w: false, fit: 87, years: 10 },
 ];
-export const CARS = [
-  { id: 'car3', name: 'Car 3', model: 'Swift' },
-  { id: 'car5', name: 'Car 5', model: 'i10' },
-  { id: 'car7', name: 'Car 7', model: 'MH12 AB 4521' },
+export const CARS = [  // the full fleet, exactly as the school listed it (same as the database); the first three stay first so existing booking order is unchanged
+  { id: 'car3', name: 'Car 3', model: 'Swift', plate: 'MH12 CD 3302', kind: 'car' },
+  { id: 'car5', name: 'Car 5', model: 'i10', plate: 'MH12 EF 5150', kind: 'car' },
+  { id: 'car7', name: 'Car 7', model: 'Swift', plate: 'MH12 AB 4521', kind: 'car' },
+  { id: 'car1', name: 'Car 1', model: 'Wagon R', plate: 'MH12 AA 1101', kind: 'car' },
+  { id: 'car2', name: 'Car 2', model: 'Swift', plate: 'MH12 BC 2202', kind: 'car' },
+  { id: 'car4', name: 'Car 4', model: 'Wagon R', plate: 'MH12 DE 4403', kind: 'car' },
+  { id: 'car6', name: 'Car 6', model: 'Swift', plate: 'MH12 FG 6604', kind: 'car' },
+  { id: 'car8', name: 'Car 8', model: 'i10', plate: 'MH12 GH 8805', kind: 'car' },
+  { id: 'car9', name: 'Car 9', model: 'Wagon R', plate: 'MH12 HJ 9906', kind: 'car' },
+  { id: 'car10', name: 'Car 10', model: 'Swift', plate: 'MH12 JK 1010', kind: 'car' },
+  { id: 'car11', name: 'Car 11', model: 'i10', plate: 'MH12 KL 1111', kind: 'car' },
+  { id: 'car12', name: 'Car 12', model: 'Swift', plate: 'MH12 LM 1212', kind: 'car' },
+  { id: 's1', name: 'Scooter S1', model: 'Scooter', plate: 'MH12 SA 0101', kind: 'scooter' },
+  { id: 's2', name: 'Scooter S2', model: 'Scooter', plate: 'MH12 SB 0202', kind: 'scooter' },
+  { id: 's3', name: 'Scooter S3', model: 'Scooter', plate: 'MH12 SC 0303', kind: 'scooter' },
+  { id: 's4', name: 'Scooter S4', model: 'Scooter', plate: 'MH12 SD 0404', kind: 'scooter' },
+  { id: 's5', name: 'Scooter S5', model: 'Scooter', plate: 'MH12 SE 0505', kind: 'scooter' },
+  { id: 's6', name: 'Scooter S6', model: 'Scooter', plate: 'MH12 SF 0606', kind: 'scooter' },
 ];
 export const PUNE_AREAS = ['Kothrud', 'Baner', 'Aundh', 'Hinjewadi', 'Viman Nagar'];
 

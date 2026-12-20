@@ -32,7 +32,9 @@ export const first = (name) => name.split(' ')[0];
 export const startTs = (l) => Date.parse(l.date + 'T00:00:00+05:30') + l.start * 60000;
 export const instrOf = (id) => INSTRUCTORS.find((i) => i.id === id);
 export const carOf = (id) => CARS.find((c) => c.id === id);
-export const carLabel = (id) => { const c = carOf(id); return c ? `${c.name} (${c.model})` : ''; };
+export const carLabel = (id) => { const c = carOf(id); return c ? (c.kind === 'scooter' ? `${c.name} (${c.plate})` : `${c.name} (${c.model})`) : ''; };
+export const vehicleKind = (st) => (st && st.learner && st.learner.vehicle === 'scooter' ? 'scooter' : 'car');
+export const myVehicles = (st) => CARS.filter((c) => c.kind === vehicleKind(st));
 
 /* ---------- rule 1: lesson hours ---------- */
 export const inHours = (start, dur) => start >= DAY_START && start + dur <= DAY_END;
@@ -62,7 +64,7 @@ export function slotStatus(st, { date, start, instrIds, carId = 'auto', excludeI
   if (!free.length) return { state: 'taken', reason: instrIds.length === 1 ? takenMessage(instrIds[0]) : 'Taken · no woman instructor free' };
   let car = carId;
   if (carId === 'auto') {
-    const c = CARS.find((x) => !carBusy(blocks, x.id, start, dur));
+    const kind = vehicleKind(st), c = CARS.find((x) => x.kind === kind && !carBusy(blocks, x.id, start, dur));
     if (!c) return { state: 'taken', reason: 'Taken · no car free' };
     car = c.id;
   }
@@ -119,6 +121,9 @@ export const extraConfirm = () => `${inr(EXTRA_TOTAL)} will be charged`;
 /* ---------- rules 7, 8, 9: licence and test ---------- */
 export const licenceDays = (st) => diffDays(TODAY, st.licence.issue);
 export const testUnlockDate = (st) => addDays(st.licence.issue, 30);
+/* a real account with no course yet, and no learner's licence yet: show what is true, not demo numbers */
+export const notEnrolled = (st) => !!st.realFor && !(st.learner && st.learner.courseId);
+export const noLicenceYet = (st) => !!(st.licence && st.licence.none);
 export const daysToUnlock = (st) => Math.max(0, 30 - licenceDays(st));
 export const licenceExpiry = (st) => addMonths(st.licence.issue, 6);
 export const expiryDaysLeft = (st) => diffDays(licenceExpiry(st), TODAY);
@@ -155,6 +160,7 @@ export const verdict = (score) => (score >= 16 ? { level: 'ok', text: 'Ready for
 /* ---------- journey ---------- */
 export const STOPS = ['Documents', "Learner's licence", '30-day wait', 'Test', 'Result'];
 export function currentStop(st) {
+  if (st.licence && st.licence.none) return st.licence.step || 0;
   const g = st.journey;
   if (g.stage === 'passed') return 4;
   if (g.stage === 'failed') return 3;   // back to the Test stop for the retake

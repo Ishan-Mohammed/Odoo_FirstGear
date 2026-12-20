@@ -24,6 +24,7 @@ export default {
   title: 'Licence journey',
   render() {
     const st = api.getJourney(), j = st.journey, days = R.licenceDays(st);
+    if (R.noLicenceYet(st)) { const cur0 = R.currentStop(st); return { html: `<div class="head"><h1 class="h1">Licence journey</h1></div><section class="card"><ol class="jstrip" aria-label="Licence journey">${R.STOPS.map((s, i) => `<li class="jdot ${i < cur0 ? 'is-done' : i === cur0 ? 'is-now' : ''}"><i>${i < cur0 ? ic.check : i + 1}</i><small>${s}</small></li>`).join('')}</ol><p style="margin-top:14px"><b>${cur0 === 0 ? 'Next: hand in your documents.' : "Your learner's licence has been applied for."}</b></p><p class="muted" style="margin-top:6px">You have no learner's licence yet, so there are no dates to show. Once the licence is issued, the 30-day wait before the RTO test starts counting here.</p></section>`, mount() {} }; }
     const cur = R.currentStop(st), shown = Math.min(30, days);
     const exp = R.licenceExpiry(st), span = R.diffDays(exp, st.licence.issue), validPct = Math.min(100, Math.round((days / span) * 100));
     const name = st.learner.name.toUpperCase();

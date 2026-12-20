@@ -10,7 +10,7 @@ const S = { date: TODAY, start: null, instr: null, wpick: null, woman: false, ca
 
 function model() {
   const st = get(), lr = st.learner;
-  if (!S.instr) S.instr = lr.usual;
+  if (!S.instr) S.instr = lr.usual || api.instructors()[0].id;
   if (S.addr == null) S.addr = lr.pickup;
   const rows = api.getSlots(S.date, { instr: S.instr, woman: S.woman, car: S.car });
   const sel = S.start != null ? rows.find((r) => r.start === S.start) : null;
@@ -34,7 +34,7 @@ function inner() {
       <span class="av">${esc(i.name.split(' ').map((w) => w[0]).join(''))}</span>
       <span class="icard__t"><b>${esc(i.name)}</b><small>${i.w ? 'Woman instructor · ' : ''}${i.years} yrs${id === st.learner.usual ? ' · your usual' : ''}</small>
       ${on && S.woman ? `<em class="match">Matched: ${esc(i.name)} ✓ your preference</em>` : ''}${busy ? `<em class="busy">Busy at ${R.fmtMin(S.start)}</em>` : ''}</span>
-      <span class="fit" title="How well this instructor fits your course and usual times">Fit ${i.fit}%</span></button>`;
+      ${st.realFor ? '' : `<span class="fit" title="How well this instructor fits your course and usual times">Fit ${i.fit}%</span>`}</button>`;
   }).join('');
   const sum = m.can ? `${R.relDay(S.date)} · ${R.fmtMin(S.start)} · ${esc(R.first(R.instrOf(m.effInstr).name))} · ${R.carOf(m.carId).name}` : 'Pick a date and a time';
   const price = left > 0 ? `Uses 1 of your ${left} lessons` : R.extraConfirm();
@@ -46,7 +46,7 @@ function inner() {
       <label class="switch"><input type="checkbox" id="tPick" ${S.pick ? 'checked' : ''}><i></i><span>${ic.pin} Home pick-up</span></label>
     </div>
     ${S.pick ? `<label class="field"><span>Pick-up address</span><input id="addr" value="${esc(S.addr)}" maxlength="80" autocomplete="street-address"></label>` : ''}
-    <label class="field"><span>Car</span><select id="carSel"><option value="auto" ${S.car === 'auto' ? 'selected' : ''}>Any free car</option>${['car3', 'car5', 'car7'].map((c) => `<option value="${c}" ${S.car === c ? 'selected' : ''}>${esc(R.carLabel(c))}</option>`).join('')}</select></label>
+    <label class="field"><span>Car</span><select id="carSel"><option value="auto" ${S.car === 'auto' ? 'selected' : ''}>Any free vehicle</option>${R.myVehicles(st).map((x) => x.id).map((c) => `<option value="${c}" ${S.car === c ? 'selected' : ''}>${esc(R.carLabel(c))}</option>`).join('')}</select></label>
     <h2 class="h2">Pick a time</h2>
     ${slotGrid(m.rows, S.start)}
     <p class="inline-err" id="inl" role="alert" ${m.msg ? '' : 'hidden'}>${ic.warn}<span>${esc(m.msg)}</span></p>
@@ -60,6 +60,7 @@ export default {
   title: 'Book a lesson',
   render() {
     const st = get();
+    if (R.notEnrolled(st)) return { html: `<div class="head"><h1 class="h1">Book a lesson</h1></div><section class="card"><p class="eyebrow">Not enrolled yet</p><p>You have not joined a course yet, so there are no lessons to book.</p><p class="muted" style="margin-top:8px">Call or visit FirstGear Driving School. The office will enrol you, choose your instructor and set your fee. Once that is done, you can book your lessons here.</p></section>` };
     const html = `<div class="head"><h1 class="h1">Book a lesson</h1><span class="chip chip--big" aria-live="polite"><b data-count="${st.left}">0</b> left</span></div><div id="bk">${inner()}</div>`;
     return {
       html,

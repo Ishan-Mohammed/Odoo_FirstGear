@@ -281,3 +281,6 @@ body.arriving .in .rise { animation-play-state: paused; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; }
   .rise { transform: none; } .rcar { transition: none; } .tilt { transform: none !important; }
 }
+
+/* a real account never sees demo controls */
+.real-acct #demoBtn, .real-acct #demoBtn2, .real-acct #mDemo { display: none !important; } .real-acct #mDemo { } .real-acct li:has(> #mDemo) { display: none; }

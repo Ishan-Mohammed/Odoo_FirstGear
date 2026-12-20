@@ -12,8 +12,8 @@ export default {
       <section class="card"><dl class="lines lines--plain">
         <div><dt>Course</dt><dd>${esc(lr.course)} · ${R.inr(lr.fee)}</dd></div>
         <div><dt>Phone</dt><dd>${esc(lr.phone)}</dd></div>
-        <div><dt>Parent linked</dt><dd>${esc(lr.parent)}</dd></div></dl>
-        <label class="field"><span>Usual instructor</span><select id="usual">${api.instructors().map((i) => `<option value="${i.id}" ${lr.usual === i.id ? 'selected' : ''}>${esc(i.name)}${i.w ? ' (woman)' : ''}</option>`).join('')}</select></label>
+        ${lr.parent ? `<div><dt>Parent linked</dt><dd>${esc(lr.parent)}</dd></div>` : ''}</dl>
+        <label class="field"><span>Usual instructor</span><select id="usual">${lr.usual ? '' : '<option value="" selected>No usual instructor yet</option>'}${api.instructors().map((i) => `<option value="${i.id}" ${lr.usual === i.id ? 'selected' : ''}>${esc(i.name)}${i.w ? ' (woman)' : ''}</option>`).join('')}</select></label>
         <label class="field"><span>Pick-up address</span><input id="pick" value="${esc(lr.pickup)}" maxlength="80"></label>
         <div class="row"><button class="btn btn--primary" id="save">Save changes</button></div></section>
       <section class="card"><button class="btn btn--danger" id="out">${ic.logout} Log out</button></section>`;

@@ -61,11 +61,11 @@ export default {
       <section class="card ${due ? 'card--due' : 'card--ok'}" aria-label="Balance">
         <p class="eyebrow">Balance</p>
         <p class="bal"><b data-count="${due}" data-fmt="inr">${R.inr(0)}</b> <span>${due ? 'due before test' : 'all paid'}</span></p>
-        ${due ? `<button class="btn btn--primary" id="payBtn">Pay with UPI</button>` : `<p class="hint hint--ok">${ic.check} Nothing to pay. You can book your test once it unlocks.</p>`}
+        ${due ? `<button class="btn btn--primary" id="payBtn">Pay with UPI</button>` : `<p class="hint hint--ok">${ic.check} ${R.notEnrolled(st) ? 'No bills yet.' : 'Nothing to pay. You can book your test once it unlocks.'}</p>`}
       </section>
       <section class="card" aria-label="Payment plan"><p class="eyebrow">Payment plan</p>
         <div class="bar"><i data-w="${plan.pct}"></i></div><p class="plan">${esc(plan.text)}</p>
-        <p class="muted small">Course fee ${R.inr(st.learner.fee)} · Includes GST 18% ${R.inr(1602)}</p></section>
+        <p class="muted small">${st.learner.fee ? `Course fee ${R.inr(st.learner.fee)} · Includes GST 18% ${R.inr(Math.round(st.learner.fee * 18 / 118))}` : 'No course fee yet. Your fee appears here once the office enrols you.'}</p></section>
       <section class="card" aria-label="Invoices"><p class="eyebrow">Invoices</p>
         ${invs.length ? `<ul class="invs">${invs.map((i) => `<li><button class="inv" data-id="${i.id}"><span class="inv__a"><b>${i.id}</b><small>${R.fmtDate(i.date)} · ${esc(i.desc)}</small></span><span class="inv__b"><b>${R.inr(i.amount)}</b><em class="badge badge--${i.status === 'paid' ? 'ok' : 'warn'}">${i.status === 'paid' ? ic.check + ' Paid ' + esc(i.method || 'UPI') : ic.clock + ' Due'}</em></span></button></li>`).join('')}</ul>` : stateBox('empty', 'No invoices yet', 'Your invoices will show up here.')}
       </section>`;

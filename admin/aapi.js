@@ -113,6 +113,7 @@ export function bookTest(id, date, time = 540) {
   if (!g.ok) return { ok: false, msg: g.reason };
   if (date <= TODAY) return { ok: false, msg: 'Pick a test date after today.' };
   A.set((a) => { const x = a.roster.find((r) => r.id === id); x.stage = 'booked'; x.test = { date, time, ready: AR.readyOf(l.ready) }; });
+  SYNC.pushLearnerStage(id);
   if (id === 'aarav') LS.set((s) => { s.journey.testBooked = true; s.journey.testDate = date; s.notifications.unshift({ id: 'n' + Date.now(), text: `RTO test booked for ${LR.fmtDate(date)}`, when: 'Just now', read: false }); });
   return { ok: true, warn: g.warn };
 }
@@ -121,11 +122,13 @@ export function markResult(id, res) {
   if (!l.test) return { ok: false, msg: 'There is no test booked for this learner.' };
   if (res === 'passed') {
     A.set((a) => { const x = a.roster.find((r) => r.id === id); x.stage = 'passed'; x.passedOn = TODAY; });
+    SYNC.pushLearnerStage(id);
     if (id === 'aarav') LS.set((s) => { s.journey.result = 'passed'; s.journey.stage = 'passed'; });
     return { ok: true, msg: `${l.name} passed. Review request and next-course offer sent.` };
   }
   const retest = '2027-01-24', add = EXTRA.total * 2;
   A.set((a) => { const x = a.roster.find((r) => r.id === id); x.stage = 'failed'; x.extra = (x.extra || 0) + add; x.test = { date: retest, time: 540, ready: 'almost' }; x.retest = retest; });
+  SYNC.pushLearnerStage(id);
   if (id === 'aarav') LS.set((s) => { s.journey.result = 'failed'; s.journey.stage = 'failed'; s.left += 2; });
   return { ok: true, msg: `${AR.extraMessage(2)} added. New test date ${LR.fmtDate(retest)}.`, retest, add };
 }
@@ -133,6 +136,7 @@ export function markDoc(id, idx, status) {
   guardEdit(); guard();
   if (id === 'aarav') LS.set((s) => { const d = s.docs[idx]; if (d) d.status = status === 'ok' ? 'verified' : status === 'up' ? 'uploaded' : 'pending'; });
   else A.set((a) => { const x = a.roster.find((r) => r.id === id); x.docs[idx] = status; if (x.docs.every((d) => d === 'ok') && x.stage === 'docs') x.stage = 'applied'; });
+  if (id !== 'aarav') SYNC.pushLearnerStage(id);
   return true;
 }
 

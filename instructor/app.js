@@ -2,7 +2,7 @@
 import * as A from './iapi.js';
 import * as S from './data.js';
 import { hardSignOut } from '../supabase.js';
-import { startInstructorSync, loadInstructors } from '../sync.js';
+import { startInstructorSync, loadInstructors, onInstructorData } from '../sync.js';
 import { ic, esc, $, $$, sheet, toast, animate, tilt, skeleton, stateBox, carSvg, reduce, initials } from '../learner/ui.js';
 import today from './screens/today.js';
 import schedule from './screens/schedule.js';
@@ -81,6 +81,8 @@ function boot() {
     requestAnimationFrame(() => page.classList.add('in'));
   }
   addEventListener('hashchange', () => show());
+  /* a lesson booked by a learner (or changed elsewhere) arrives: redraw quietly, but never while the instructor is writing a note or a panel is open */
+  onInstructorData(() => { const h = location.hash || ''; if (h.startsWith('#/note') || document.querySelector('.sheet, [role=dialog]') || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) return; show({ keep: true, noAnim: true }); });
 
   /* ---------- bell: dropdown on desktop, bottom sheet on mobile ---------- */
   function updateBell() { const n = A.unread(iid); const d = $('#bellDot'); d.hidden = !n; d.textContent = n > 9 ? '9+' : n; $('#bell').setAttribute('aria-label', n ? `Notifications, ${n} unread` : 'Notifications'); }
